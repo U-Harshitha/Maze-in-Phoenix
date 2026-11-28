@@ -26,7 +26,7 @@ async function page(browser, opts) {
 const connected = (p) => p.waitForSelector("[data-phx-main].phx-connected", {timeout: 15000})
 
 async function wizardPos(p) {
-  return p.$eval("#board .mover:last-of-type", (el) => el.getAttribute("style"))
+  return p.$eval("#board g.mover[data-follow]", (el) => el.style.transform)
 }
 
 ;(async () => {
@@ -47,12 +47,15 @@ async function wizardPos(p) {
   await d.screenshot({path: `${OUT}/desktop-setup.png`})
   await d.click("button:has-text('Enter the maze')")
   await d.waitForSelector("#board")
-  const before = await wizardPos(d)
+  // count every press that visibly moves the wizard (a walk can end back at the start)
+  let moves = 0
   for (const k of ["ArrowRight", "ArrowDown", "ArrowRight", "ArrowDown", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) {
-    await d.keyboard.press(k); await d.waitForTimeout(150)
+    const was = await wizardPos(d)
+    await d.keyboard.press(k)
+    if ((await wizardPos(d)) !== was) moves++
+    await d.waitForTimeout(120)
   }
-  await d.waitForTimeout(400)
-  ;(await wizardPos(d)) !== before ? ok("the wizard moves") : fail("the wizard did not move")
+  moves > 0 ? ok(`the wizard moves instantly (${moves} of 8 presses got through)`) : fail("the wizard did not move")
   await d.click("button:has-text('Point Me')"); await d.waitForSelector("#board .hint")
   ok("Point Me draws a route")
   await d.waitForTimeout(300)
@@ -78,9 +81,14 @@ async function wizardPos(p) {
   await m.goto(BASE + "/maze/play"); await connected(m)
   await m.screenshot({path: `${OUT}/phone-setup.png`, fullPage: true})
   await m.tap("button:has-text('Enter the maze')"); await m.waitForSelector("#board")
-  const mb = await wizardPos(m)
-  for (const dir of ["right", "down", "right", "down", "left", "up"]) { await m.tap(`.dpad .${dir}`); await m.waitForTimeout(200) }
-  ;(await wizardPos(m)) !== mb ? ok("the d-pad moves the wizard") : fail("the d-pad did not move")
+  let taps = 0
+  for (const dir of ["right", "down", "right", "down", "left", "up"]) {
+    const was = await wizardPos(m)
+    await m.tap(`.dpad .${dir}`)
+    if ((await wizardPos(m)) !== was) taps++
+    await m.waitForTimeout(150)
+  }
+  taps > 0 ? ok(`the d-pad moves the wizard (${taps} of 6 taps got through)`) : fail("the d-pad did not move")
   await m.waitForTimeout(300)
   await m.screenshot({path: `${OUT}/phone-play.png`})
   const fits = await m.evaluate(() => {
