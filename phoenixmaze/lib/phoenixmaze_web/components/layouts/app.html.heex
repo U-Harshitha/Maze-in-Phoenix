@@ -1,13 +1,20 @@
 <header class="topbar">
-  <a href="/" class="brand">
-    <img src={~p"/images/logo.svg"} alt="" width="34" height="34" />
-    <span>Maze <em>of the</em> Phoenix</span>
+  <a
+    :if={assigns[:portfolio_url]}
+    href={@portfolio_url}
+    class="back"
+    aria-label="Back to the portfolio"
+  >
+    <.icon name="back" class="i" /><span>portfolio</span>
+  </a>
+  <a href={~p"/maze"} class="brand">
+    <img src={~p"/maze/images/logo.svg"} alt="" width="26" height="26" /> Maze of the Phoenix
   </a>
   <nav class="nav" aria-label="Main">
-    <a href="/play" class={assigns[:page] == :play && "active"}>Play</a>
-    <a href="/library" class={assigns[:page] == :library && "active"}>Library</a>
-    <a href="/owl" class={assigns[:page] == :owl && "active"}>O.W.L.</a>
-    <a href="/house-cup" class={assigns[:page] == :cup && "active"}>House Cup</a>
+    <a href={~p"/maze/play"} class={assigns[:page] == :play && "active"}>Play</a>
+    <a href={~p"/maze/library"} class={assigns[:page] == :library && "active"}>Library</a>
+    <a href={~p"/maze/owl"} class={assigns[:page] == :owl && "active"}>O.W.L.</a>
+    <a href={~p"/maze/house-cup"} class={assigns[:page] == :cup && "active"}>House Cup</a>
   </nav>
   <div class="who">
     <button
@@ -15,12 +22,12 @@
       class="icon-btn"
       type="button"
       phx-hook="Mute"
-      title="Toggle sound"
-      aria-label="Toggle sound"
+      aria-label="Sound"
+      aria-pressed="false"
     >
-      🔊
+      <.icon name="sound" class="i-on" /><.icon name="mute" class="i-off" />
     </button>
-    <a href="/#sorting" class="who-link" title="Change name or house">
+    <a href={~p"/maze#sorting"} class="who-link" title="Change your name or house">
       <span class="who-name">{PhoenixmazeWeb.Identity.display_name(assigns[:wizard])}</span>
       <.house_chip house={assigns[:house]} />
     </a>
@@ -31,5 +38,6 @@
   {@inner_content}
 </main>
 <footer class="footer">
-  Built with Elixir &amp; Phoenix LiveView · a fan-made wizarding tribute, not affiliated with any official franchise
+  <span>Built with Elixir and Phoenix LiveView. All drawings are original.</span>
+  <span>A fan-made wizarding tribute, not affiliated with any official franchise.</span>
 </footer>

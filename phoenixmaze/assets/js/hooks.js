@@ -14,8 +14,15 @@ Hooks.Mute = {
   updated() { this.render() },
   render() {
     const muted = store.get("pm:muted") === "1"
-    this.el.textContent = muted ? "🔇" : "🔊"
     this.el.setAttribute("aria-pressed", String(muted))
+    this.el.title = muted ? "Sound is off" : "Sound is on"
+  }
+}
+
+// Bring the whole map into view when a game starts (matters most on phones)
+Hooks.ArenaFocus = {
+  mounted() {
+    requestAnimationFrame(() => this.el.scrollIntoView({block: "start", behavior: "instant"}))
   }
 }
 

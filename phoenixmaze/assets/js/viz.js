@@ -99,7 +99,7 @@ export const Viz = {
   play() {
     if (this.idx >= (this.frames?.length || 0)) return this.draw()
     this.playing = true
-    this.playBtn.textContent = "⏸"
+    this.playBtn.dataset.playing = "true"
     cancelAnimationFrame(this.raf)
     let last = performance.now()
     const loop = (now) => {
@@ -115,7 +115,7 @@ export const Viz = {
 
   pause() {
     this.playing = false
-    this.playBtn.textContent = "▶"
+    this.playBtn.dataset.playing = "false"
     cancelAnimationFrame(this.raf)
   },
 
@@ -165,12 +165,13 @@ export const Viz = {
     ctx.stroke()
 
     // mark entrance & exit
-    ctx.fillStyle = "rgba(255,255,255,0.85)"
-    ctx.font = `${Math.round(cs * 0.6)}px serif`
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"
     if (this.payload.mode === "solve") {
-      ctx.fillText("✦", pad + cs / 2, pad + cs / 2)
-      ctx.fillText("🏆", pad + (cols - 0.5) * cs, pad + (rows - 0.5) * cs)
+      const dot = (c, r, fill) => {
+        ctx.beginPath(); ctx.arc(pad + (c + 0.5) * cs, pad + (r + 0.5) * cs, cs * 0.22, 0, 7)
+        ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = Math.max(1, cs * 0.06); ctx.strokeStyle = this.wallColor; ctx.stroke()
+      }
+      dot(0, 0, "#ffffff")
+      dot(cols - 1, rows - 1, "#f2b705")
     }
 
     const total = this.frames.length

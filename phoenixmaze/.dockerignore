@@ -1,0 +1,11 @@
+_build/
+deps/
+priv/static/maze/assets/
+priv/static/cache_manifest.json
+test/
+e2e/
+cover/
+erl_crash.dump
+*.ez
+.git
+.elixir_ls

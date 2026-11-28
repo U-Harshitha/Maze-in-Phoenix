@@ -1,0 +1,23 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Render → New → Blueprint → pick this repo → Apply. That's it.
+services:
+  - type: web
+    name: maze-in-phoenix
+    runtime: docker
+    plan: free
+    dockerContext: ./phoenixmaze
+    dockerfilePath: ./phoenixmaze/Dockerfile
+    healthCheckPath: /maze/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - phoenixmaze/**
+    envVars:
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      # Origins allowed to open the LiveView connection (comma separated).
+      # Must include the portfolio domain that proxies /maze.
+      - key: CHECK_ORIGINS
+        value: //harshitha-upadhyayula.vercel.app
+      - key: PORTFOLIO_URL
+        value: https://harshitha-upadhyayula.vercel.app

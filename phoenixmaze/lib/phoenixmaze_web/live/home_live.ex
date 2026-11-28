@@ -1,19 +1,51 @@
 defmodule PhoenixmazeWeb.HomeLive do
   use PhoenixmazeWeb, :live_view
 
-  alias Phoenixmaze.Scores
+  alias Phoenixmaze.{Maze, Scores}
+  alias Phoenixmaze.Maze.{Generators, Solvers}
   alias PhoenixmazeWeb.Identity
 
+  @demo_size 9
+  @demo_step 450
+
   def mount(_params, _session, socket) do
+    if connected?(socket), do: :timer.send_interval(@demo_step, :demo_step)
+
     {:ok,
-     assign(socket,
+     socket
+     |> assign(
        page: :home,
        page_title: "Welcome",
        houses: Scores.houses(),
        draft_name: socket.assigns.wizard || "",
        draft_house: socket.assigns.house,
        saved: false
-     )}
+     )
+     |> new_demo()}
+  end
+
+  # The map on the home page: a wizard who walks themselves to the Cup.
+  defp new_demo(socket) do
+    maze = Generators.maze(:backtracker, @demo_size, @demo_size)
+    route = Solvers.shortest_path(maze, Maze.start(maze), Maze.goal(maze))
+
+    assign(socket,
+      demo: maze,
+      demo_walls: Maze.wall_path(maze),
+      route: route,
+      walked: [hd(route)]
+    )
+  end
+
+  def handle_info(:demo_step, socket) do
+    %{route: route, walked: walked} = socket.assigns
+
+    if length(walked) >= length(route) + 3 do
+      {:noreply, new_demo(socket)}
+    else
+      next = Enum.at(route, length(walked)) || hd(walked)
+      {:noreply, assign(socket, walked: [next | walked])}
+    end
   end
 
   def handle_event("draft", params, socket) do
@@ -29,7 +61,6 @@ defmodule PhoenixmazeWeb.HomeLive do
   end
 
   def handle_event("hat", _params, socket) do
-    # Let the Sorting Hat decide
     house = Enum.random(Scores.houses()).id
 
     {:noreply,
@@ -46,54 +77,91 @@ defmodule PhoenixmazeWeb.HomeLive do
      |> push_event("identity", %{wizard: name, house: house})}
   end
 
+  defp facing(maze, [a, b | _]) do
+    if Maze.direction(maze, b, a) == :left, do: :left, else: :right
+  end
+
+  defp facing(_maze, _), do: :right
+
   def render(assigns) do
     ~H"""
-    <section class="hero">
-      <div class="candles" aria-hidden="true">
-        <span :for={i <- 1..7} class="candle" style={"--i: #{i}"}><b></b></span>
+    <section class="intro">
+      <div>
+        <h1>Maze of the Phoenix</h1>
+        <p class="lede">
+          A maze that rearranges itself while you're inside it. Find the keys hidden in its dead ends,
+          reach the Cup, and earn points for your house. Then open the Library to watch the algorithms
+          that built your maze, one step at a time.
+        </p>
+        <div class="intro-actions">
+          <a class="btn btn-primary btn-lg" href={~p"/maze/play"}>Play</a>
+          <a class="btn btn-ghost btn-lg" href={~p"/maze/library"}>How mazes are made</a>
+        </div>
+        <span class="scribble">mischief optional. the hedges move, so keep up.</span>
       </div>
-      <p class="eyebrow">A School of Mazecraft &amp; Algorithmery</p>
-      <h1 class="title">Maze <em>of the</em> Phoenix</h1>
-      <p class="lede">
-        Brave enchanted hedges that shift around you, collect the keys, and seize the Cup —
-        then visit the Library to watch the very spells that conjured your maze, step by step.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-gold btn-lg" href="/play">Enter the Maze</a>
-        <a class="btn btn-ghost btn-lg" href="/library">Open the Library</a>
-      </div>
+
+      <figure class="map-card" style="margin: 0">
+        <svg
+          class="board"
+          viewBox={"-0.15 -0.15 #{@demo.cols + 0.3} #{@demo.rows + 0.3}"}
+          aria-hidden="true"
+        >
+          <rect width={@demo.cols} height={@demo.rows} class="floor" />
+          <.prints prints={footprints(@demo, @walked, 16)} />
+          <path d={@demo_walls} class="walls" />
+          <g style={place(@demo, Maze.goal(@demo))}>
+            <.cup open={hd(@walked) == Maze.goal(@demo)} />
+          </g>
+          <g class="mover" style={place(@demo, hd(@walked))}>
+            <.wizard facing={facing(@demo, @walked)} />
+          </g>
+        </svg>
+        <figcaption class="map-caption">
+          <span>fig. 1: a recursive backtracker maze</span><span>BFS walks it</span>
+        </figcaption>
+      </figure>
     </section>
 
-    <section class="doors">
-      <a class="door" href="/play">
-        <span class="door-icon">🏆</span>
-        <h3>The Maze</h3>
-        <p>Four difficulty years, darkness, and hedges that rearrange themselves while you walk.</p>
-      </a>
-      <a class="door" href="/library">
-        <span class="door-icon">📜</span>
-        <h3>The Library</h3>
-        <p>Ten generators and five solvers, animated, explained and compared side by side.</p>
-      </a>
-      <a class="door" href="/owl">
-        <span class="door-icon">🦉</span>
-        <h3>Your O.W.L.</h3>
-        <p>Sit the Ordinary Wizarding Level in Mazecraft. Score an Outstanding for your house.</p>
-      </a>
-      <a class="door" href="/house-cup">
-        <span class="door-icon">⚜️</span>
-        <h3>The House Cup</h3>
-        <p>Every maze you finish and every exam you pass earns points for your house.</p>
-      </a>
-    </section>
+    <ol class="ways">
+      <li>
+        <a href={~p"/maze/play"}>
+          <span class="num">01</span><strong>The Maze</strong>
+          <span class="desc">
+            Four difficulty years, darkness, and hedges that shift as you walk.
+          </span>
+          <span class="arrow">→</span>
+        </a>
+      </li>
+      <li>
+        <a href={~p"/maze/library"}>
+          <span class="num">02</span><strong>The Library</strong>
+          <span class="desc">
+            Ten ways to build a maze and five ways to solve one, animated and explained.
+          </span>
+          <span class="arrow">→</span>
+        </a>
+      </li>
+      <li>
+        <a href={~p"/maze/owl"}>
+          <span class="num">03</span><strong>O.W.L. exam</strong>
+          <span class="desc">Eight questions on maze algorithms, graded Outstanding to Troll.</span>
+          <span class="arrow">→</span>
+        </a>
+      </li>
+      <li>
+        <a href={~p"/maze/house-cup"}>
+          <span class="num">04</span><strong>House Cup</strong>
+          <span class="desc">Live house points from every maze and every exam.</span>
+          <span class="arrow">→</span>
+        </a>
+      </li>
+    </ol>
 
     <section id="sorting" class="card sorting">
-      <div class="sorting-head">
-        <h2>The Sorting</h2>
-        <p class="muted">
-          Tell us your name and choose your house — your points will count towards its total.
-        </p>
-      </div>
+      <h2>The Sorting</h2>
+      <p class="muted">
+        Your name and house are saved in this browser, and your points count towards your house.
+      </p>
 
       <form phx-change="draft" phx-submit="save" class="sorting-form">
         <label class="field">
@@ -103,34 +171,32 @@ defmodule PhoenixmazeWeb.HomeLive do
             name="wizard"
             value={@draft_name}
             maxlength="24"
-            placeholder="e.g. Luna the Bold"
+            placeholder="e.g. Luna"
             autocomplete="off"
           />
         </label>
 
-        <div class="house-grid" role="radiogroup" aria-label="House">
+        <div class="houses" role="radiogroup" aria-label="House">
           <button
             :for={h <- @houses}
             type="button"
             role="radio"
             aria-checked={to_string(@draft_house == h.id)}
-            class={["house-card", "house-#{h.id}", @draft_house == h.id && "chosen"]}
+            class={["house-opt", "house-#{h.id}", @draft_house == h.id && "chosen"]}
             phx-click="pick_house"
             phx-value-house={h.id}
           >
-            <span class="crest">{h.crest}</span>
-            <strong>{h.name}</strong>
-            <small>{h.trait}</small>
+            <i class="house-dot"></i>
+            <span><strong>{h.name}</strong><small>{h.trait}</small></span>
           </button>
         </div>
 
         <div class="sorting-actions">
-          <button type="button" class="btn btn-ghost" phx-click="hat">🎩 Let the Hat decide</button>
-          <button type="submit" class="btn btn-gold">Save</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" class="link-btn" phx-click="hat">Let the hat decide</button>
           <span :if={@saved} class="saved">
-            ✨ Welcome{if @wizard, do: ", #{@wizard}"}!
-            <%= if h = @house && Scores.house(@house) do %>
-              Better be… <strong>{h.name}!</strong>
+            Welcome{if @wizard, do: ", #{@wizard}"}.<%= if h = @house && Scores.house(@house) do %>
+              Better be… {h.name}!
             <% end %>
           </span>
         </div>

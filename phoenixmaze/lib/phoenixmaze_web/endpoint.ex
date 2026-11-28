@@ -8,14 +8,16 @@ defmodule PhoenixmazeWeb.Endpoint do
     same_site: "Lax"
   ]
 
-  socket "/live", Phoenix.LiveView.Socket,
+  # Vercel rewrites can't proxy WebSockets, so when the game is opened
+  # through the portfolio domain the client falls back to long-polling.
+  socket "/maze/live", Phoenix.LiveView.Socket,
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]
 
   plug Plug.Static,
     at: "/",
     from: :phoenixmaze,
-    gzip: false,
+    gzip: not code_reloading?,
     only: PhoenixmazeWeb.static_paths()
 
   if code_reloading? do

@@ -8,7 +8,10 @@ import "../css/app.css"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
-const liveSocket = new LiveSocket("/live", Socket, {
+const liveSocket = new LiveSocket("/maze/live", Socket, {
+  // Vercel rewrites can't proxy WebSockets, so through the portfolio
+  // domain the socket falls back to HTTP long-polling after this delay.
+  longPollFallbackMs: 1500,
   hooks: Hooks,
   // Identity lives in localStorage and is sent with every connection
   params: () => ({

@@ -175,11 +175,10 @@ defmodule PhoenixmazeWeb.LibraryLive do
 
     ~H"""
     <section class="section-head">
-      <p class="eyebrow">Restricted Section · Mazecraft</p>
       <h1>The Library</h1>
       <p class="lede">
-        Every maze is a puzzle about graphs. Pick a spell to conjure a maze, watch it work one step at a time,
-        then set a solver loose on the result.
+        A maze is a graph, and building or solving one is a graph algorithm. Pick one below to watch it
+        run step by step, then set a solver loose on the maze it made.
       </p>
     </section>
 
@@ -192,27 +191,29 @@ defmodule PhoenixmazeWeb.LibraryLive do
 
     <section class="library">
       <aside class="shelf card">
-        <h3>Conjuring spells</h3>
-        <p class="muted small">How mazes are made</p>
-        <button
-          :for={g <- @generators}
-          class={["shelf-item", @gen.id == g.id && "chosen"]}
-          phx-click="pick_gen"
-          phx-value-id={g.id}
-        >
-          <strong>{g.name}</strong><small>{g.title}</small>
-        </button>
+        <p class="label">Building a maze</p>
+        <div class="shelf-list">
+          <button
+            :for={g <- @generators}
+            class={["shelf-item", @gen.id == g.id && @focus == :generator && "chosen"]}
+            phx-click="pick_gen"
+            phx-value-id={g.id}
+          >
+            <strong>{g.name}</strong><small>{g.title}</small>
+          </button>
+        </div>
 
-        <h3>Solving spells</h3>
-        <p class="muted small">How mazes are escaped</p>
-        <button
-          :for={s <- @solvers}
-          class={["shelf-item", @solver.id == s.id && @focus == :solver && "chosen"]}
-          phx-click="pick_solver"
-          phx-value-id={s.id}
-        >
-          <strong>{s.name}</strong><small>{s.title}</small>
-        </button>
+        <p class="label">Solving a maze</p>
+        <div class="shelf-list">
+          <button
+            :for={s <- @solvers}
+            class={["shelf-item", @solver.id == s.id && @focus == :solver && "chosen"]}
+            phx-click="pick_solver"
+            phx-value-id={s.id}
+          >
+            <strong>{s.name}</strong><small>{s.title}</small>
+          </button>
+        </div>
       </aside>
 
       <div class="stage">
@@ -226,28 +227,26 @@ defmodule PhoenixmazeWeb.LibraryLive do
                 </select>
               </label>
             </form>
-            <button class="btn btn-ghost btn-sm" phx-click="regen">↻ New {@gen.name}</button>
-            <button class="btn btn-gold btn-sm" phx-click="solve">Solve with {@solver.name}</button>
+            <button class="btn btn-ghost btn-sm" phx-click="regen">New maze</button>
+            <button class="btn btn-primary btn-sm" phx-click="solve">
+              Solve with {@solver.name}
+            </button>
           </div>
 
           <div id="viz" phx-hook="Viz" phx-update="ignore" class="viz">
-            <canvas class="viz-canvas" width="640" height="640"></canvas>
+            <div class="viz-frame"><canvas class="viz-canvas" width="640" height="640"></canvas></div>
             <div class="viz-controls">
-              <button type="button" data-act="restart" title="Restart" aria-label="Restart">⏮</button>
-              <button
-                type="button"
-                data-act="toggle"
-                class="viz-play"
-                title="Play / pause"
-                aria-label="Play or pause"
-              >
-                ⏸
+              <button type="button" data-act="restart" title="Restart" aria-label="Restart">
+                <.icon name="restart" />
+              </button>
+              <button type="button" data-act="toggle" class="viz-play" aria-label="Play or pause">
+                <.icon name="pause" class="i-pause" /><.icon name="play" class="i-play" />
               </button>
               <button type="button" data-act="step" title="One step" aria-label="Step forward">
-                ⏭︎1
+                <.icon name="step" />
               </button>
               <button type="button" data-act="end" title="Skip to the end" aria-label="Skip to end">
-                ⏭
+                <.icon name="end" />
               </button>
               <label class="viz-speed">
                 Speed <input type="range" min="1" max="10" value="5" data-act="speed" />
@@ -303,7 +302,7 @@ defmodule PhoenixmazeWeb.LibraryLive do
         </div>
       </div>
 
-      <article class="page-card card parchment">
+      <article class="page-card card">
         <div class="page-tabs">
           <button class={@focus == :generator && "on"} phx-click="focus" phx-value-to="generator">
             {@gen.name}
@@ -312,7 +311,7 @@ defmodule PhoenixmazeWeb.LibraryLive do
             {@solver.name}
           </button>
         </div>
-        <p class="eyebrow">{@page_algo.family}</p>
+        <p class="family">{@page_algo.family}</p>
         <h2>{@page_algo.name}</h2>
         <p class="aka">“{@page_algo.title}”</p>
         <p>{@page_algo.summary}</p>
@@ -322,7 +321,7 @@ defmodule PhoenixmazeWeb.LibraryLive do
           <li :for={s <- @page_algo.steps}>{s}</li>
         </ol>
 
-        <h4>Incantation</h4>
+        <h4>Pseudocode</h4>
         <pre class="pseudo"><code>{@page_algo.pseudo}</code></pre>
 
         <div class="facts">
@@ -332,9 +331,13 @@ defmodule PhoenixmazeWeb.LibraryLive do
 
         <h4>Character</h4>
         <p>{@page_algo.texture}</p>
-        <p class="fact">✦ {@page_algo.fact}</p>
+        <p class="fact">{@page_algo.fact}</p>
 
-        <a :if={@focus == :generator} class="btn btn-gold btn-sm" href={"/play?algo=#{@gen.id}"}>
+        <a
+          :if={@focus == :generator}
+          class="btn btn-primary btn-sm"
+          href={~p"/maze/play?algo=#{@gen.id}"}
+        >
           Play a maze made by this spell →
         </a>
       </article>
@@ -348,7 +351,7 @@ defmodule PhoenixmazeWeb.LibraryLive do
             Generators are compared over three random 20×20 mazes each; solvers race on the maze shown above.
           </p>
         </div>
-        <button class="btn btn-gold" phx-click="compare">
+        <button class="btn btn-primary" phx-click="compare">
           {if @compare, do: "Run again", else: "Run the comparison"}
         </button>
       </div>

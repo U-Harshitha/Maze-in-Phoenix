@@ -59,14 +59,13 @@ defmodule PhoenixmazeWeb.QuizLive do
   def render(assigns) do
     ~H"""
     <section class="section-head">
-      <p class="eyebrow">Ordinary Wizarding Level</p>
       <h1>O.W.L. in Mazecraft</h1>
       <p class="lede">
         Eight questions. Each correct answer earns {@points_per_answer} points for your house.
       </p>
     </section>
 
-    <section class="card exam parchment">
+    <section class="card exam">
       <%= if @finished do %>
         <% {letter, word} = Quiz.grade(@score, length(@questions)) %>
         <div class="grade">
@@ -77,11 +76,11 @@ defmodule PhoenixmazeWeb.QuizLive do
             <b>{@awarded}</b> points to <.house_chip house={@house} />!
           </p>
           <p :if={!@house} class="muted">
-            <a href="/#sorting">Get sorted</a> to earn points for a house next time.
+            <a href={~p"/maze#sorting"}>Get sorted</a> to earn points for a house next time.
           </p>
-          <div class="victory-actions">
-            <button class="btn btn-gold" phx-click="retake">Resit the exam</button>
-            <a class="btn btn-ghost" href="/library">Study in the Library</a>
+          <div class="actions">
+            <button class="btn btn-primary" phx-click="retake">Resit the exam</button>
+            <a class="btn btn-ghost" href={~p"/maze/library"}>Study in the Library</a>
           </div>
         </div>
       <% else %>
@@ -108,9 +107,9 @@ defmodule PhoenixmazeWeb.QuizLive do
           </button>
         </div>
         <div :if={@chosen != nil} class="explain">
-          <strong>{if @chosen == q.answer, do: "✨ Correct!", else: "✗ Not quite."}</strong>
+          <strong>{if @chosen == q.answer, do: "Correct.", else: "Not quite."}</strong>
           <p>{q.why}</p>
-          <button class="btn btn-gold" phx-click="next">
+          <button class="btn btn-primary" phx-click="next">
             {if @index + 1 == length(@questions), do: "See my grade", else: "Next question →"}
           </button>
         </div>

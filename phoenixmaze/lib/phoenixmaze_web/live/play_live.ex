@@ -196,6 +196,7 @@ defmodule PhoenixmazeWeb.PlayLive do
       rows: rows,
       cols: cols,
       player: start,
+      facing: :right,
       goal: goal,
       keys: MapSet.new(keys),
       keys_total: length(keys),
@@ -263,6 +264,7 @@ defmodule PhoenixmazeWeb.PlayLive do
   defp move(%{assigns: %{phase: :playing}} = socket, dir) do
     %{maze: maze, player: pos} = socket.assigns
     next = Maze.move(maze, pos, dir)
+    socket = if dir in [:left, :right], do: assign(socket, :facing, dir), else: socket
 
     if next == pos do
       socket
@@ -288,8 +290,8 @@ defmodule PhoenixmazeWeb.PlayLive do
 
       msg =
         if left == 0,
-          do: "🗝️ The last key! The Cup's seal is broken — run for it!",
-          else: "🗝️ A key! #{left} more to go."
+          do: "That's the last key. The Cup is unsealed, so run for it!",
+          else: "Key found. #{left} more to go."
 
       socket |> assign(keys: keys) |> put_message(msg) |> push_event("sfx", %{name: "key"})
     else
@@ -302,7 +304,7 @@ defmodule PhoenixmazeWeb.PlayLive do
       win(socket)
     else
       socket
-      |> put_message("🔒 The Cup is sealed by magic. Find all the keys first!")
+      |> put_message("The Cup is sealed. Find every key first.")
       |> push_event("sfx", %{name: "locked"})
     end
   end
@@ -376,16 +378,6 @@ defmodule PhoenixmazeWeb.PlayLive do
 
   # ── Rendering ──────────────────────────────────────────────────────────────
 
-  defp center(maze, id) do
-    {r, c} = Maze.coords(maze, id)
-    {c + 0.5, r + 0.5}
-  end
-
-  defp translate(maze, id) do
-    {x, y} = center(maze, id)
-    "transform: translate(#{x}px, #{y}px)"
-  end
-
   defp lit?(assigns), do: match?({:lumos, _}, assigns.active_spell)
 
   def render(assigns) do
@@ -400,24 +392,24 @@ defmodule PhoenixmazeWeb.PlayLive do
 
   defp setup(assigns) do
     ~H"""
-    <section class="setup">
-      <div class="section-head">
-        <p class="eyebrow">The Third Task</p>
-        <h1>Prepare to enter the maze</h1>
-        <p class="lede">
-          Find every enchanted key 🗝️ hidden in the maze's dead ends, then touch the Cup 🏆.
-          Move with the arrow keys, WASD, the buttons, or by swiping.
-        </p>
-      </div>
+    <section class="section-head">
+      <h1>Into the maze</h1>
+      <p class="lede">
+        Collect every key hidden in the maze's dead ends, then reach the Cup in the far corner.
+        Fewer moves and a faster time mean more points for your house.
+      </p>
+    </section>
 
+    <div class="setup-grid">
       <form class="card setup-form" phx-change="settings" phx-submit="start">
         <fieldset>
-          <legend>Choose your year</legend>
-          <div class="year-grid">
-            <label :for={y <- @years} class={["year", @year == y.id && "chosen"]}>
+          <legend>Year</legend>
+          <div class="options-list">
+            <label :for={y <- @years} class={["opt", @year == y.id && "chosen"]}>
               <input type="radio" name="year" value={y.id} checked={@year == y.id} />
+              <i class="tick"></i>
               <strong>{y.name}</strong>
-              <span>
+              <span class="meta">
                 {elem(y.size, 0)}×{elem(y.size, 1)} · {y.keys} {if y.keys == 1,
                   do: "key",
                   else: "keys"}
@@ -429,168 +421,193 @@ defmodule PhoenixmazeWeb.PlayLive do
 
         <fieldset>
           <legend>Enchantments</legend>
-          <div class="toggles">
-            <label class={["toggle", @dark && "on"]}>
+          <div class="options-list">
+            <label class={["opt check", @dark && "chosen"]}>
               <input type="hidden" name="dark" value="false" />
               <input type="checkbox" name="dark" value="true" checked={@dark} />
-              <span class="toggle-icon">🌑</span>
-              <span>
-                <strong>Darkness</strong><small>Only your wand-light shows the way. ×1.5 points</small>
-              </span>
+              <i class="tick"></i>
+              <strong>Darkness</strong>
+              <span class="meta">×1.5</span>
+              <small>The map only shows the ink around you.</small>
             </label>
-            <label class={["toggle", @shifting && "on"]}>
+            <label class={["opt check", @shifting && "chosen"]}>
               <input type="hidden" name="shifting" value="false" />
               <input type="checkbox" name="shifting" value="true" checked={@shifting} />
-              <span class="toggle-icon">🌿</span>
-              <span>
-                <strong>Shifting hedges</strong>
-                <small>
-                  The maze rearranges itself with Origin Shift — but always stays solvable. ×1.5 points
-                </small>
-              </span>
+              <i class="tick"></i>
+              <strong>Shifting hedges</strong>
+              <span class="meta">×1.5</span>
+              <small>
+                Walls move every two seconds (Origin Shift), but there is always a way through.
+              </small>
             </label>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Which spell conjures the maze?</legend>
+          <legend>Which algorithm builds the maze?</legend>
           <select name="algo" class="select">
             <option :for={g <- @generators} value={g.id} selected={@algo == g.id}>
-              {g.name} — {g.title}
+              {g.name}
             </option>
           </select>
           <p class="hint-text">
             {Spellbook.generator(@algo).texture}
-            <a href={"/library?algo=#{@algo}"}>Watch it being built →</a>
+            <a href={~p"/maze/library?algo=#{@algo}"}>Watch it being built</a>
           </p>
         </fieldset>
 
-        <button class="btn btn-gold btn-lg" type="submit">Enter the maze</button>
+        <button class="btn btn-primary btn-lg" type="submit">Enter the maze</button>
       </form>
-    </section>
+
+      <aside class="card paper">
+        <h3>How to play</h3>
+        <ul class="how-to">
+          <li>
+            Move with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>
+            or
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. On a phone, swipe on the map or use the buttons.
+          </li>
+          <li><b>Keys</b> are tucked into dead ends far from the start.</li>
+          <li><b>The Cup</b> stays sealed until you're holding every key.</li>
+          <li>
+            <b>Point Me</b>
+            shows your next few steps. <b>Lumos Maxima</b>
+            lights the whole route. Each cast costs 60 points.
+          </li>
+          <li>Your footprints stay on the map, so you can tell where you've already been.</li>
+        </ul>
+      </aside>
+    </div>
     """
   end
 
   defp arena(assigns) do
-    assigns = assign(assigns, lit: lit?(assigns))
+    assigns =
+      assign(assigns, lit: lit?(assigns), got: assigns.keys_total - MapSet.size(assigns.keys))
 
     ~H"""
-    <section class="arena" phx-window-keydown="key">
-      <div class="hud card">
-        <div class="hud-stat"><span>Time</span><strong>{format_time(@elapsed)}</strong></div>
-        <div class="hud-stat"><span>Moves</span><strong>{@moves}</strong></div>
-        <div class="hud-stat">
-          <span>Keys</span>
-          <strong>
-            <span
-              :for={i <- 1..@keys_total}
-              class={["key-pip", i <= @keys_total - MapSet.size(@keys) && "got"]}
-            >
-              🗝️
-            </span>
-          </strong>
+    <section id="arena" class="arena" phx-window-keydown="key" phx-hook="ArenaFocus">
+      <div class="board-col">
+        <div class="board-wrap">
+          <svg
+            id="board"
+            class="board"
+            viewBox={"-0.15 -0.15 #{@cols + 0.3} #{@rows + 0.3}"}
+            phx-hook="Swipe"
+            role="img"
+            aria-label={"Maze map, #{@rows} by #{@cols}. You have #{@got} of #{@keys_total} keys."}
+          >
+            <defs>
+              <radialGradient id="light">
+                <stop offset="0.5" stop-color="black" />
+                <stop offset="1" stop-color="white" />
+              </radialGradient>
+              <mask id="fog">
+                <rect x="-1" y="-1" width={@cols + 2} height={@rows + 2} fill="white" />
+                <circle
+                  r={@light_radius}
+                  fill="url(#light)"
+                  style={place(@maze, @player)}
+                  class="mover"
+                />
+              </mask>
+            </defs>
+
+            <rect width={@cols} height={@rows} class="floor" />
+            <rect width="1" height="1" class="start-tile" />
+            <text x="0.5" y="0.9" class="start-label">start</text>
+
+            <.prints prints={footprints(@maze, @trail)} />
+            <path :if={@hint != []} d={Maze.cells_path(@maze, @hint)} class="hint" />
+
+            <g :for={k <- @keys} style={place(@maze, k)} class="on-map"><.key_icon /></g>
+
+            <path d={@walls} class="walls" />
+
+            <rect
+              :if={@dark and not @lit}
+              x="-1"
+              y="-1"
+              width={@cols + 2}
+              height={@rows + 2}
+              class="fog"
+              mask="url(#fog)"
+            />
+
+            <g style={place(@maze, @goal)}><.cup open={@got == @keys_total} /></g>
+
+            <g class="mover" style={place(@maze, @player)}>
+              <.wizard facing={@facing} />
+            </g>
+          </svg>
         </div>
-        <div :if={@shifting} class="hud-stat"><span>Shifts</span><strong>{@shifts}</strong></div>
+
+        <div class="dpad" aria-label="Movement buttons">
+          <button phx-click="move" phx-value-dir="up" aria-label="Up" class="up">
+            <.icon name="up" />
+          </button>
+          <button phx-click="move" phx-value-dir="left" aria-label="Left" class="left">
+            <.icon name="left" />
+          </button>
+          <button phx-click="move" phx-value-dir="down" aria-label="Down" class="down">
+            <.icon name="down" />
+          </button>
+          <button phx-click="move" phx-value-dir="right" aria-label="Right" class="right">
+            <.icon name="right" />
+          </button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <div class="stats">
+            <div class="stat">
+              <span class="label">Time</span><span class="v">{format_time(@elapsed)}</span>
+            </div>
+            <div class="stat"><span class="label">Moves</span><span class="v">{@moves}</span></div>
+            <div class="stat">
+              <span class="label">Keys</span>
+              <span class="keys-row">
+                <svg
+                  :for={i <- 1..@keys_total}
+                  viewBox="-0.35 -0.3 0.7 0.6"
+                  class={i > @got && "missing"}
+                >
+                  <.key_icon />
+                </svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div class="spells">
           <button
             class="spell"
             phx-click="cast"
             phx-value-spell="point_me"
             disabled={@spells.point_me == 0 or @phase != :playing}
-            title="Point Me: reveals the next few steps towards your goal"
           >
-            🧭 <span>Point Me</span> <b>{@spells.point_me}</b>
+            <strong>Point Me</strong><small>next few steps</small><span class="left">{@spells.point_me}</span>
           </button>
           <button
             class="spell"
             phx-click="cast"
             phx-value-spell="lumos"
             disabled={@spells.lumos == 0 or @phase != :playing}
-            title={
-              if @dark,
-                do: "Lumos Maxima: lights up the whole maze and the path",
-                else: "Lumos Maxima: reveals the full path to your goal"
-            }
           >
-            ✨ <span>Lumos Maxima</span> <b>{@spells.lumos}</b>
+            <strong>Lumos Maxima</strong><small>{if @dark, do: "light the whole map", else: "the whole route"}</small><span class="left">{@spells.lumos}</span>
           </button>
         </div>
-        <button class="btn btn-ghost btn-sm" phx-click="setup">Leave maze</button>
-      </div>
+
+        <div :if={@dark or @shifting} class="mods">
+          <span :if={@dark} class="mod-tag">darkness</span>
+          <span :if={@shifting} class="mod-tag">shifting · {@shifts} shifts</span>
+        </div>
+
+        <button class="btn btn-ghost btn-sm leave" phx-click="setup">Leave the maze</button>
+      </aside>
 
       <div :if={@message} class="toast" role="status">{@message}</div>
-
-      <div class="board-wrap">
-        <svg
-          id="board"
-          class={["board", @dark && "dark", @shifting && "shifting"]}
-          viewBox={"-0.3 -0.3 #{@cols + 0.6} #{@rows + 0.6}"}
-          phx-hook="Swipe"
-          role="img"
-          aria-label={"Maze, #{@rows} by #{@cols}"}
-        >
-          <defs>
-            <radialGradient id="light">
-              <stop offset="0.45" stop-color="black" />
-              <stop offset="1" stop-color="white" />
-            </radialGradient>
-            <mask id="fog">
-              <rect x="-1" y="-1" width={@cols + 2} height={@rows + 2} fill="white" />
-              <circle
-                r={@light_radius}
-                fill="url(#light)"
-                style={translate(@maze, @player)}
-                class="mover"
-              />
-            </mask>
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="0.12" result="b" />
-              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-          </defs>
-
-          <rect x="0" y="0" width={@cols} height={@rows} class="floor" />
-          <rect x="0" y="0" width="1" height="1" class="start-tile" />
-
-          <path d={Maze.cells_path(@maze, Enum.reverse(@trail))} class="trail" />
-          <path :if={@hint != []} d={Maze.cells_path(@maze, @hint)} class="hint" />
-
-          <%= for k <- @keys do %>
-            <% {x, y} = center(@maze, k) %>
-            <text x={x} y={y} class="item key">🗝️</text>
-          <% end %>
-
-          <path d={@walls} class="walls" />
-
-          <rect
-            :if={@dark and not @lit}
-            x="-1"
-            y="-1"
-            width={@cols + 2}
-            height={@rows + 2}
-            class="fog"
-            mask="url(#fog)"
-          />
-
-          <% {gx, gy} = center(@maze, @goal) %>
-          <g class={["cup", MapSet.size(@keys) == 0 && "open"]}>
-            <circle cx={gx} cy={gy} r="0.42" class="cup-glow" />
-            <text x={gx} y={gy} class="item">{if MapSet.size(@keys) == 0, do: "🏆", else: "🔒"}</text>
-          </g>
-
-          <g class="mover player" style={translate(@maze, @player)}>
-            <circle r="0.42" class="halo" />
-            <circle r="0.2" class="orb" filter="url(#glow)" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="dpad" aria-label="Movement buttons">
-        <button phx-click="move" phx-value-dir="up" aria-label="Up" class="up">▲</button>
-        <button phx-click="move" phx-value-dir="left" aria-label="Left" class="left">◀</button>
-        <button phx-click="move" phx-value-dir="down" aria-label="Down" class="down">▼</button>
-        <button phx-click="move" phx-value-dir="right" aria-label="Right" class="right">▶</button>
-      </div>
 
       <.victory :if={@phase == :won} {assigns} />
     </section>
@@ -601,14 +618,19 @@ defmodule PhoenixmazeWeb.PlayLive do
     ~H"""
     <div class="overlay">
       <div class="card victory" role="dialog" aria-labelledby="win-title">
-        <div class="victory-cup">🏆</div>
-        <h2 id="win-title">You seized the Cup!</h2>
-        <p class="score">{@result.score} <small>points</small></p>
-        <p :if={@house} class="muted">
-          Awarded to <.house_chip house={@house} />
+        <div class="victory-head">
+          <svg viewBox="-0.45 -0.45 0.9 0.9"><.cup open={true} /></svg>
+          <div>
+            <h2 id="win-title">You reached the Cup</h2>
+            <p class="score">{@result.score} <small>points</small></p>
+          </div>
+        </div>
+
+        <p :if={@house} class="muted" style="margin: 0.8rem 0 0">
+          Added to <.house_chip house={@house} />
         </p>
-        <p :if={!@house} class="muted">
-          <a href="/#sorting">Get sorted into a house</a> so your points count for the House Cup!
+        <p :if={!@house} class="muted" style="margin: 0.8rem 0 0">
+          <a href={~p"/maze#sorting"}>Choose a house</a> and your points will count for the House Cup.
         </p>
 
         <dl class="breakdown">
@@ -621,7 +643,7 @@ defmodule PhoenixmazeWeb.PlayLive do
             <dd>+{@result.time_bonus}</dd>
           </div>
           <div>
-            <dt>Route efficiency ({@result.efficiency}%)</dt>
+            <dt>Route ({@result.efficiency}% efficient)</dt>
             <dd>+{@result.path_bonus}</dd>
           </div>
           <div :if={@result.penalty > 0}>
@@ -634,22 +656,22 @@ defmodule PhoenixmazeWeb.PlayLive do
           </div>
         </dl>
 
-        <div class="lesson">
-          <strong>🦉 Library note</strong>
+        <div class="note">
+          <span class="hand">a note from the Library</span>
           <p>
             You took <b>{@moves}</b>
-            moves. Breadth-first search, trying every order of the keys,
-            says the shortest possible route was <b>{@optimal}</b>
-            moves{if @shifting, do: " (before the hedges started shifting)"}.
+            moves. A breadth-first search over every order of the keys
+            says the shortest route was
+            <b>{@optimal}</b>{if @shifting, do: " (before the hedges moved)"}.
             This maze was built by <b>{Spellbook.generator(@algo).name}</b>.
           </p>
-          <a href={"/library?algo=#{@algo}"}>See how it works →</a>
+          <a href={~p"/maze/library?algo=#{@algo}"}>See how it works</a>
         </div>
 
-        <div class="victory-actions">
-          <button class="btn btn-gold" phx-click="again">Another maze</button>
+        <div class="actions">
+          <button class="btn btn-primary" phx-click="again">Another maze</button>
           <button class="btn btn-ghost" phx-click="setup">Change settings</button>
-          <a class="btn btn-ghost" href="/house-cup">House Cup</a>
+          <a class="btn btn-ghost" href={~p"/maze/house-cup"}>House Cup</a>
         </div>
       </div>
     </div>

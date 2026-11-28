@@ -8,19 +8,27 @@ defmodule PhoenixmazeWeb.PagesTest do
 
   test "every page renders", %{conn: conn} do
     for {path, text} <- [
-          {"/", "Maze"},
-          {"/play", "Prepare to enter the maze"},
-          {"/library", "The Library"},
-          {"/owl", "O.W.L. in Mazecraft"},
-          {"/house-cup", "The House Cup"}
+          {"/maze", "Maze of the Phoenix"},
+          {"/maze/play", "Into the maze"},
+          {"/maze/library", "The Library"},
+          {"/maze/owl", "O.W.L. in Mazecraft"},
+          {"/maze/house-cup", "The House Cup"}
         ] do
       {:ok, _view, html} = live(conn, path)
       assert html =~ text
     end
   end
 
-  test "the old /maze URL redirects to the game", %{conn: conn} do
-    assert redirected_to(get(conn, "/maze")) == "/play"
+  test "the bare host redirects to /maze and the health check answers", %{conn: conn} do
+    assert redirected_to(get(conn, "/")) == "/maze"
+    assert text_response(get(conn, "/maze/health"), 200) == "ok"
+  end
+
+  test "pages link to assets and the socket under /maze", %{conn: conn} do
+    html = conn |> get("/maze/play") |> html_response(200)
+    assert html =~ ~s(src="/maze/assets/app.js)
+    assert html =~ ~s(href="/maze/assets/app.css)
+    refute html =~ ~r{href="/(play|library|owl|house-cup)"}
   end
 
   defp assigns(view), do: :sys.get_state(view.pid).socket.assigns
@@ -41,7 +49,10 @@ defmodule PhoenixmazeWeb.PagesTest do
 
   test "a full game: collect keys, the Cup unlocks, the house gets points", %{conn: conn} do
     {:ok, view, _} =
-      live(conn |> put_connect_params(%{"wizard" => "Tester", "house" => "hufflepuff"}), "/play")
+      live(
+        conn |> put_connect_params(%{"wizard" => "Tester", "house" => "hufflepuff"}),
+        "/maze/play"
+      )
 
     before = Enum.find(Scores.house_totals(), &(&1.id == "hufflepuff")).points
 
@@ -55,19 +66,21 @@ defmodule PhoenixmazeWeb.PagesTest do
     # walk straight to the Cup first: it must stay sealed
     walk(view, Solvers.shortest_path(a.maze, a.player, a.goal))
     assert assigns(view).phase == :playing
-    assert render(view) =~ "sealed"
+    assert render(view) =~ "The Cup is sealed"
 
     # fetch the key, then go to the Cup
     a = assigns(view)
     [key] = MapSet.to_list(a.keys)
     walk(view, Solvers.shortest_path(a.maze, a.player, key))
     assert MapSet.size(assigns(view).keys) == 0
+    # the wizard leaves footprints behind
+    assert render(view) =~ ~s(class="prints")
     a = assigns(view)
     walk(view, Solvers.shortest_path(a.maze, a.player, a.goal))
 
     a = assigns(view)
     assert a.phase == :won
-    assert render(view) =~ "You seized the Cup!"
+    assert render(view) =~ "You reached the Cup"
 
     assert Enum.find(Scores.house_totals(), &(&1.id == "hufflepuff")).points ==
              before + a.result.score
@@ -76,7 +89,7 @@ defmodule PhoenixmazeWeb.PagesTest do
   end
 
   test "walls block movement and spells are limited", %{conn: conn} do
-    {:ok, view, _} = live(conn, "/play")
+    {:ok, view, _} = live(conn, "/maze/play")
     view |> element("form.setup-form") |> render_submit()
     a = assigns(view)
 
@@ -94,7 +107,7 @@ defmodule PhoenixmazeWeb.PagesTest do
   end
 
   test "shifting hedges keep the maze perfect", %{conn: conn} do
-    {:ok, view, _} = live(conn, "/play")
+    {:ok, view, _} = live(conn, "/maze/play")
     view |> element("form.setup-form") |> render_change(%{"shifting" => "true", "year" => "owl"})
     view |> element("form.setup-form") |> render_submit()
     before = assigns(view).maze
@@ -106,7 +119,7 @@ defmodule PhoenixmazeWeb.PagesTest do
   end
 
   test "the library generates, solves and compares", %{conn: conn} do
-    {:ok, view, _} = live(conn, "/library?algo=wilson")
+    {:ok, view, _} = live(conn, "/maze/library?algo=wilson")
     assert render(view) =~ "Wilson"
     assert_push_event(view, "viz:load", %{mode: "generate", rows: 16})
 
@@ -120,7 +133,7 @@ defmodule PhoenixmazeWeb.PagesTest do
   end
 
   test "the O.W.L. can be completed and grades you", %{conn: conn} do
-    {:ok, view, _} = live(conn, "/owl")
+    {:ok, view, _} = live(conn, "/maze/owl")
 
     for _ <- 1..8 do
       q = Enum.at(assigns(view).questions, assigns(view).index)
@@ -132,7 +145,7 @@ defmodule PhoenixmazeWeb.PagesTest do
   end
 
   test "saving identity pushes it to the browser", %{conn: conn} do
-    {:ok, view, _} = live(conn, "/")
+    {:ok, view, _} = live(conn, "/maze")
     render_click(view, "pick_house", %{"house" => "ravenclaw"})
     view |> element("form.sorting-form") |> render_submit(%{"wizard" => "  Luna  "})
     assert_push_event(view, "identity", %{wizard: "Luna", house: "ravenclaw"})

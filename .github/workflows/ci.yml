@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: phoenixmaze
+
+jobs:
+  test:
+    name: Build & test
+    runs-on: ubuntu-latest
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.3"
+          elixir-version: "1.18.4"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            phoenixmaze/deps
+            phoenixmaze/_build
+          key: mix-${{ runner.os }}-${{ hashFiles('phoenixmaze/mix.exs', 'phoenixmaze/mix.lock') }}
+          restore-keys: mix-${{ runner.os }}-
+      - run: mix deps.get
+      - name: Check formatting
+        run: mix format --check-formatted
+      - name: Compile (warnings as errors)
+        run: mix compile --warnings-as-errors
+      - name: Run tests
+        run: mix test
+
+  e2e:
+    name: Browser test over long-polling (Playwright)
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      MIX_ENV: prod
+      PHX_SERVER: "true"
+      SECRET_KEY_BASE: ci-only-secret-not-used-anywhere-else
+      PORT: "4000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.3"
+          elixir-version: "1.18.4"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build release
+        run: |
+          mix deps.get --only prod
+          mix compile
+          mix assets.setup
+          mix assets.deploy
+          mix release
+      - name: Start server
+        run: |
+          _build/prod/rel/phoenixmaze/bin/phoenixmaze daemon
+          for i in $(seq 1 30); do curl -fs localhost:4000/maze/health && break; sleep 1; done
+      - name: Run Playwright smoke test
+        run: |
+          npm install --no-save --prefix e2e playwright@1.63.0
+          npx --prefix e2e playwright install --with-deps chromium
+          NODE_PATH=e2e/node_modules node e2e/smoke.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: phoenixmaze/e2e/screenshots/
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/build-push-action@v6
+        with:
+          context: phoenixmaze
+          push: false

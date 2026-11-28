@@ -13,7 +13,7 @@ config :phoenixmaze, PhoenixmazeWeb.Endpoint,
 config :phoenixmaze, PhoenixmazeWeb.Endpoint,
   live_reload: [
     patterns: [
-      ~r"priv/static/(?!uploads/).*(js|css|png|jpeg|jpg|gif|svg)$",
+      ~r"priv/static/maze/.*(js|css|png|jpeg|jpg|gif|svg)$",
       ~r"lib/phoenixmaze_web/(controllers|live|components)/.*(ex|heex)$"
     ]
   ]

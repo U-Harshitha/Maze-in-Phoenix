@@ -15,7 +15,8 @@ defmodule PhoenixmazeWeb.Identity do
      socket
      |> assign(:wizard, clean_name(params["wizard"]))
      |> assign(:house, clean_house(params["house"]))
-     |> assign(:muted, params["muted"] == true)}
+     |> assign(:muted, params["muted"] == true)
+     |> assign(:portfolio_url, Application.get_env(:phoenixmaze, :portfolio_url))}
   end
 
   def clean_name(name) when is_binary(name) do

@@ -10,7 +10,10 @@ defmodule PhoenixmazeWeb.Router do
     plug :put_secure_browser_headers
   end
 
-  scope "/", PhoenixmazeWeb do
+  # Everything is served under /maze so the portfolio can proxy it as-is.
+  scope "/maze", PhoenixmazeWeb do
+    get "/health", HealthController, :show
+
     pipe_through :browser
 
     live_session :default, on_mount: PhoenixmazeWeb.Identity do
@@ -20,8 +23,8 @@ defmodule PhoenixmazeWeb.Router do
       live "/owl", QuizLive
       live "/house-cup", HouseCupLive
     end
-
-    # old URL from the first version of the project
-    get "/maze", Redirect, to: "/play"
   end
+
+  # Visiting the bare host (e.g. the Render URL) lands on the game.
+  get "/", PhoenixmazeWeb.HealthController, :to_game
 end

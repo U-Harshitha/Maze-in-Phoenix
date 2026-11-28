@@ -23,7 +23,7 @@ defmodule PhoenixmazeWeb.CoreComponents do
     """
   end
 
-  @doc "A house crest chip, or a neutral one for the unsorted."
+  @doc "A house chip: a two-colour dot and the name, or Unsorted."
   attr :house, :string, default: nil
   attr :class, :string, default: nil
 
@@ -32,11 +32,7 @@ defmodule PhoenixmazeWeb.CoreComponents do
 
     ~H"""
     <span class={["house-chip", @house && "house-#{@house}", @class]}>
-      <%= if @info do %>
-        <span aria-hidden="true">{@info.crest}</span> {@info.name}
-      <% else %>
-        <span aria-hidden="true">🎩</span> Unsorted
-      <% end %>
+      <i class="house-dot"></i><span class="hc-name">{if @info, do: @info.name, else: "Unsorted"}</span>
     </span>
     """
   end
