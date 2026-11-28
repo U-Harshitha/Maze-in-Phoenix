@@ -523,3 +523,39 @@ tr.hl td { background: color-mix(in srgb, var(--haldi) 14%, transparent); }
   .avatar-opt .portrait { width: 52px; height: 62px; }
   .avatar-opt small { display: none; }
 }
+
+/* the trail, drawn by the browser as you move */
+.trail .step ellipse { fill: var(--map-ink-2); }
+.trail .step { animation: stamp 0.18s var(--ease-out); }
+@keyframes stamp { from { opacity: 0; } }
+.trail .puff circle { fill: var(--haldi); }
+.trail .puff { animation: puff 0.6s var(--ease-out) forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes puff { from { opacity: 0.95; scale: 0.6; } to { opacity: 0; scale: 1.5; } }
+
+/* ── nav: real buttons, in the portfolio's comic language
+      (ink outline + hard offset shadow; they press down when clicked) ── */
+.nav { gap: 0.45rem; }
+.nav a,
+.back,
+.icon-btn {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.12s var(--ease-out), box-shadow 0.12s var(--ease-out), background 0.15s;
+}
+.nav a { font-weight: 600; padding: 0.38rem 0.85rem; }
+.nav a:hover,
+.back:hover,
+.icon-btn:hover { color: var(--ink); background: var(--bg-hi); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+.nav a:active,
+.back:active,
+.icon-btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+.nav a.active { background: var(--haldi); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.nav a.active:hover { background: var(--haldi); }
+.back { color: var(--ink); }
+.icon-btn { color: var(--ink); }
+@media (max-width: 640px) {
+  .nav { gap: 0.35rem; padding: 0.1rem 0.15rem 0.3rem; }
+  .nav a { padding: 0.36rem 0.5rem; font-size: 0.86rem; }
+}

@@ -78,8 +78,42 @@ export const Pilot = {
     const c = this.cols
     this.pos += dir === "up" ? -c : dir === "down" ? c : dir === "left" ? -1 : 1
     this.seq += 1
+    this.leaveTrail(this.pos - (dir === "up" ? -c : dir === "down" ? c : dir === "left" ? -1 : 1), dir)
     this.paint()
     this.pushEvent("step", {dir, seq: this.seq})
+  },
+
+  // Footprints and a puff of wand-sparkle on the cell just left, drawn
+  // right here in the browser so they keep pace with the wizard.
+  leaveTrail(from, dir) {
+    const layer = this.el.querySelector("#board .trail")
+    if (!layer) return
+    const NS = "http://www.w3.org/2000/svg"
+    const x = (from % this.cols) + 0.5, y = Math.floor(from / this.cols) + 0.5
+    const rot = {up: 0, right: 90, down: 180, left: -90}[dir]
+
+    const prints = document.createElementNS(NS, "g")
+    prints.setAttribute("class", "step")
+    prints.setAttribute("transform", `translate(${x} ${y}) rotate(${rot})`)
+    prints.innerHTML = '<ellipse cx="-0.1" cy="0.08" rx="0.055" ry="0.095"/><ellipse cx="0.1" cy="-0.09" rx="0.055" ry="0.095"/>'
+    layer.appendChild(prints)
+
+    const puff = document.createElementNS(NS, "g")
+    puff.setAttribute("class", "puff")
+    puff.setAttribute("transform", `translate(${x} ${y})`)
+    puff.innerHTML = [[-0.16, -0.1, 0.05], [0.14, 0.12, 0.04], [0.02, -0.2, 0.035], [-0.05, 0.18, 0.03]]
+      .map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join("")
+    layer.appendChild(puff)
+    setTimeout(() => puff.remove(), 650)
+
+    // keep the newest 28 steps, older ones fading out like old ink
+    const steps = layer.querySelectorAll(".step")
+    const n = steps.length
+    steps.forEach((s, i) => {
+      const age = n - 1 - i
+      if (age >= 28) s.remove()
+      else s.setAttribute("opacity", (0.75 * (1 - age / 29)).toFixed(2))
+    })
   },
 
   paint() {

@@ -73,8 +73,8 @@ defmodule PhoenixmazeWeb.PagesTest do
     [key] = MapSet.to_list(a.keys)
     walk(view, Solvers.shortest_path(a.maze, a.player, key))
     assert MapSet.size(assigns(view).keys) == 0
-    # the wizard leaves footprints behind
-    assert render(view) =~ ~s(class="prints")
+    # footprints are drawn by the browser, into a layer the server leaves alone
+    assert render(view) =~ ~s(class="prints trail" phx-update="ignore")
     a = assigns(view)
     walk(view, Solvers.shortest_path(a.maze, a.player, a.goal))
 

@@ -562,7 +562,8 @@ defmodule PhoenixmazeWeb.PlayLive do
             <rect width="1" height="1" class="start-tile" />
             <text x="0.5" y="0.9" class="start-label">start</text>
 
-            <.prints prints={footprints(@maze, @trail)} />
+            <%!-- drawn by the Pilot hook in the same frame the wizard moves --%>
+            <g id={"trail-#{@game_id}"} class="prints trail" phx-update="ignore"></g>
             <path :if={@hint != []} d={Maze.cells_path(@maze, @hint)} class="hint" />
 
             <g :for={k <- @keys} style={place(@maze, k)} class="on-map"><.key_icon /></g>
