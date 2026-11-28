@@ -15,6 +15,7 @@ defmodule PhoenixmazeWeb.Identity do
      socket
      |> assign(:wizard, clean_name(params["wizard"]))
      |> assign(:house, clean_house(params["house"]))
+     |> assign(:avatar, clean_avatar(params["avatar"]))
      |> assign(:muted, params["muted"] == true)
      |> assign(:portfolio_url, Application.get_env(:phoenixmaze, :portfolio_url))}
   end
@@ -32,6 +33,9 @@ defmodule PhoenixmazeWeb.Identity do
   def clean_name(_), do: nil
 
   def clean_house(house), do: if(Scores.valid_house?(house), do: house, else: nil)
+
+  def clean_avatar(avatar),
+    do: if(PhoenixmazeWeb.MapComponents.valid_avatar?(avatar), do: avatar, else: "wren")
 
   def display_name(nil), do: "A mysterious wizard"
   def display_name(name), do: name

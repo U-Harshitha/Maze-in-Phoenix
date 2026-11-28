@@ -106,6 +106,42 @@ defmodule PhoenixmazeWeb.PagesTest do
     assert assigns(view).hint != []
   end
 
+  test "browser-predicted steps are checked and acknowledged by the server", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/maze/play")
+    view |> element("form.setup-form") |> render_submit()
+    a = assigns(view)
+    html = render(view)
+    assert html =~ ~s(data-walls="#{Maze.wall_hex(a.maze)}")
+
+    open = Enum.find([:right, :down], &(Maze.move(a.maze, a.player, &1) != a.player))
+    blocked = Enum.find([:up, :left], &(Maze.move(a.maze, a.player, &1) == a.player))
+
+    render_hook(view, "step", %{"dir" => to_string(open), "seq" => 1})
+    assert assigns(view).player == Maze.move(a.maze, a.player, open)
+    assert assigns(view).ack == 1
+
+    # a step through a wall is refused but still acknowledged, so the browser snaps back
+    here = assigns(view).player
+
+    wall =
+      Enum.find([:up, :down, :left, :right], &(Maze.move(a.maze, here, &1) == here)) || blocked
+
+    render_hook(view, "step", %{"dir" => to_string(wall), "seq" => 2})
+    assert assigns(view).player == here
+    assert assigns(view).ack == 2
+    assert render(view) =~ ~s(data-ack="2")
+  end
+
+  test "choosing an avatar dresses the wizard and remembers it", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/maze/play")
+    view |> element("button[phx-value-avatar=pip]") |> render_click()
+    assert_push_event(view, "avatar", %{avatar: "pip"})
+    view |> element("form.setup-form") |> render_submit()
+    assert assigns(view).avatar == "pip"
+    render_hook(view, "avatar", %{"avatar" => "not-a-wizard"})
+    assert assigns(view).avatar == "wren"
+  end
+
   test "shifting hedges keep the maze perfect", %{conn: conn} do
     {:ok, view, _} = live(conn, "/maze/play")
     view |> element("form.setup-form") |> render_change(%{"shifting" => "true", "year" => "owl"})

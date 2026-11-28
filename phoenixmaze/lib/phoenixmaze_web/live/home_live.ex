@@ -60,6 +60,11 @@ defmodule PhoenixmazeWeb.HomeLive do
     {:noreply, assign(socket, draft_house: Identity.clean_house(house), saved: false)}
   end
 
+  def handle_event("avatar", %{"avatar" => avatar}, socket) do
+    avatar = Identity.clean_avatar(avatar)
+    {:noreply, socket |> assign(:avatar, avatar) |> push_event("avatar", %{avatar: avatar})}
+  end
+
   def handle_event("hat", _params, socket) do
     house = Enum.random(Scores.houses()).id
 
@@ -113,7 +118,7 @@ defmodule PhoenixmazeWeb.HomeLive do
             <.cup open={hd(@walked) == Maze.goal(@demo)} />
           </g>
           <g class="mover" style={place(@demo, hd(@walked))}>
-            <.wizard facing={facing(@demo, @walked)} />
+            <.wizard facing={facing(@demo, @walked)} avatar={@avatar} />
           </g>
         </svg>
         <figcaption class="map-caption">
@@ -175,6 +180,24 @@ defmodule PhoenixmazeWeb.HomeLive do
             autocomplete="off"
           />
         </label>
+
+        <div class="field-group">
+          <span class="field-label">Your wizard</span>
+          <div class="avatars" role="radiogroup" aria-label="Your wizard">
+            <button
+              :for={a <- avatars()}
+              type="button"
+              role="radio"
+              aria-checked={to_string(@avatar == a.id)}
+              class={["avatar-opt", @avatar == a.id && "chosen"]}
+              phx-click="avatar"
+              phx-value-avatar={a.id}
+            >
+              <.avatar_portrait avatar={a.id} />
+              <strong>{a.name}</strong><small>{a.blurb}</small>
+            </button>
+          </div>
+        </div>
 
         <div class="houses" role="radiogroup" aria-label="House">
           <button

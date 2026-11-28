@@ -18,6 +18,7 @@ const liveSocket = new LiveSocket("/maze/live", Socket, {
     _csrf_token: csrfToken,
     wizard: store.get("pm:wizard"),
     house: store.get("pm:house"),
+    avatar: store.get("pm:avatar"),
     muted: store.get("pm:muted") === "1"
   })
 })
@@ -30,15 +31,9 @@ window.addEventListener("phx:identity", (e) => {
   else delete document.documentElement.dataset.house
 })
 
-window.addEventListener("phx:sfx", (e) => Sfx.play(e.detail.name))
+window.addEventListener("phx:avatar", (e) => store.set("pm:avatar", e.detail.avatar))
 
-// Arrow keys should move the wizard, not scroll the page, while in the maze
-window.addEventListener("keydown", (e) => {
-  if (document.querySelector(".arena") && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
-    const tag = (e.target.tagName || "").toLowerCase()
-    if (tag !== "input" && tag !== "select" && tag !== "textarea") e.preventDefault()
-  }
-})
+window.addEventListener("phx:sfx", (e) => Sfx.play(e.detail.name))
 
 liveSocket.connect()
 window.liveSocket = liveSocket

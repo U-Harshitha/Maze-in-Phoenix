@@ -102,6 +102,19 @@ defmodule PhoenixmazeWeb.PlayLive do
     end
   end
 
+  # Sent by the browser, which has already moved the wizard on screen
+  # (see the Pilot hook). The server checks the move and acknowledges `seq`;
+  # if it disagrees (e.g. a hedge just shifted), the browser snaps back.
+  def handle_event("step", %{"dir" => dir, "seq" => seq}, socket)
+      when dir in ~w(up down left right) and is_integer(seq) do
+    {:noreply, socket |> move(String.to_existing_atom(dir)) |> assign(:ack, seq)}
+  end
+
+  def handle_event("avatar", %{"avatar" => avatar}, socket) do
+    avatar = PhoenixmazeWeb.Identity.clean_avatar(avatar)
+    {:noreply, socket |> assign(:avatar, avatar) |> push_event("avatar", %{avatar: avatar})}
+  end
+
   def handle_event("move", %{"dir" => dir}, socket) when dir in ~w(up down left right) do
     {:noreply, move(socket, String.to_existing_atom(dir))}
   end
@@ -151,6 +164,7 @@ defmodule PhoenixmazeWeb.PlayLive do
        shift: s,
        maze: s.maze,
        walls: Maze.wall_path(s.maze),
+       wall_hex: Maze.wall_hex(s.maze),
        shifts: socket.assigns.shifts + 1
      )
      |> refresh_hint()}
@@ -190,6 +204,7 @@ defmodule PhoenixmazeWeb.PlayLive do
       phase: :playing,
       maze: maze,
       walls: Maze.wall_path(maze),
+      wall_hex: Maze.wall_hex(maze),
       shift: if(socket.assigns.shifting, do: OriginShift.from_maze(maze, goal)),
       shift_timer: timer,
       shifts: 0,
@@ -197,6 +212,8 @@ defmodule PhoenixmazeWeb.PlayLive do
       cols: cols,
       player: start,
       facing: :right,
+      ack: 0,
+      game_id: System.unique_integer([:positive]),
       goal: goal,
       keys: MapSet.new(keys),
       keys_total: length(keys),
@@ -403,6 +420,24 @@ defmodule PhoenixmazeWeb.PlayLive do
     <div class="setup-grid">
       <form class="card setup-form" phx-change="settings" phx-submit="start">
         <fieldset>
+          <legend>Your wizard</legend>
+          <div class="avatars" role="radiogroup" aria-label="Your wizard">
+            <button
+              :for={a <- avatars()}
+              type="button"
+              role="radio"
+              aria-checked={to_string(@avatar == a.id)}
+              class={["avatar-opt", @avatar == a.id && "chosen"]}
+              phx-click="avatar"
+              phx-value-avatar={a.id}
+            >
+              <.avatar_portrait avatar={a.id} />
+              <strong>{a.name}</strong><small>{a.blurb}</small>
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset>
           <legend>Year</legend>
           <div class="options-list">
             <label :for={y <- @years} class={["opt", @year == y.id && "chosen"]}>
@@ -486,14 +521,23 @@ defmodule PhoenixmazeWeb.PlayLive do
       assign(assigns, lit: lit?(assigns), got: assigns.keys_total - MapSet.size(assigns.keys))
 
     ~H"""
-    <section id="arena" class="arena" phx-window-keydown="key" phx-hook="ArenaFocus">
+    <section
+      id="arena"
+      class="arena"
+      phx-hook="Pilot"
+      data-walls={@wall_hex}
+      data-cols={@cols}
+      data-pos={@player}
+      data-ack={@ack}
+      data-game={@game_id}
+      data-playing={to_string(@phase == :playing)}
+    >
       <div class="board-col">
         <div class="board-wrap">
           <svg
             id="board"
             class="board"
             viewBox={"-0.15 -0.15 #{@cols + 0.3} #{@rows + 0.3}"}
-            phx-hook="Swipe"
             role="img"
             aria-label={"Maze map, #{@rows} by #{@cols}. You have #{@got} of #{@keys_total} keys."}
           >
@@ -509,6 +553,7 @@ defmodule PhoenixmazeWeb.PlayLive do
                   fill="url(#light)"
                   style={place(@maze, @player)}
                   class="mover"
+                  data-follow
                 />
               </mask>
             </defs>
@@ -536,23 +581,23 @@ defmodule PhoenixmazeWeb.PlayLive do
 
             <g style={place(@maze, @goal)}><.cup open={@got == @keys_total} /></g>
 
-            <g class="mover" style={place(@maze, @player)}>
-              <.wizard facing={@facing} />
+            <g class="mover" style={place(@maze, @player)} data-follow>
+              <.wizard facing={@facing} avatar={@avatar} />
             </g>
           </svg>
         </div>
 
         <div class="dpad" aria-label="Movement buttons">
-          <button phx-click="move" phx-value-dir="up" aria-label="Up" class="up">
+          <button type="button" data-dir="up" aria-label="Up" class="up">
             <.icon name="up" />
           </button>
-          <button phx-click="move" phx-value-dir="left" aria-label="Left" class="left">
+          <button type="button" data-dir="left" aria-label="Left" class="left">
             <.icon name="left" />
           </button>
-          <button phx-click="move" phx-value-dir="down" aria-label="Down" class="down">
+          <button type="button" data-dir="down" aria-label="Down" class="down">
             <.icon name="down" />
           </button>
-          <button phx-click="move" phx-value-dir="right" aria-label="Right" class="right">
+          <button type="button" data-dir="right" aria-label="Right" class="right">
             <.icon name="right" />
           </button>
         </div>

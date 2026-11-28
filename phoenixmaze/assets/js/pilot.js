@@ -1,0 +1,91 @@
+// Instant movement. Every move used to wait for a server round trip before
+// the wizard moved, which through the portfolio (HTTP long-polling, because
+// Vercel can't proxy WebSockets) felt sluggish. Now the browser moves the
+// wizard straight away using the walls the server sent (one hex digit per
+// cell: 1 north, 2 east, 4 south, 8 west), and tells the server. The server
+// stays in charge: it re-checks each move and acknowledges its sequence
+// number. Once it has caught up we take its position, so if it disagreed
+// (a hedge shifted under you) the wizard simply snaps back.
+
+const KEYS = {
+  ArrowUp: "up", w: "up", W: "up", k: "up",
+  ArrowDown: "down", s: "down", S: "down", j: "down",
+  ArrowLeft: "left", a: "left", A: "left", h: "left",
+  ArrowRight: "right", d: "right", D: "right", l: "right"
+}
+const BIT = {up: 1, right: 2, down: 4, left: 8}
+const REPEAT_MS = 70 // a held key moves at most ~14 cells a second
+
+export const Pilot = {
+  mounted() {
+    this.seq = 0
+    this.facing = null
+    this.last = 0
+    this.sync()
+    requestAnimationFrame(() => this.el.scrollIntoView({block: "start", behavior: "instant"}))
+
+    this.onKey = (e) => {
+      const tag = (e.target.tagName || "").toLowerCase()
+      if (tag === "input" || tag === "select" || tag === "textarea") return
+      const dir = KEYS[e.key]
+      if (!dir || e.metaKey || e.ctrlKey || e.altKey) return
+      e.preventDefault()
+      if (e.repeat && performance.now() - this.last < REPEAT_MS) return
+      this.step(dir)
+    }
+    window.addEventListener("keydown", this.onKey)
+
+    // d-pad: react on press, not release, so taps feel immediate
+    this.el.addEventListener("pointerdown", (e) => {
+      const b = e.target.closest("[data-dir]")
+      if (!b) return
+      e.preventDefault()
+      this.step(b.dataset.dir)
+    })
+
+    // swipe on the map
+    let sx = 0, sy = 0
+    const board = this.el.querySelector("#board")
+    board.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY }, {passive: true})
+    board.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return
+      this.step(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"))
+    })
+  },
+
+  updated() { this.sync() },
+
+  destroyed() { window.removeEventListener("keydown", this.onKey) },
+
+  sync() {
+    const d = this.el.dataset
+    this.cols = +d.cols
+    this.walls = d.walls
+    this.playing = d.playing === "true"
+    if (d.game !== this.game) { this.game = d.game; this.seq = 0; this.facing = null }
+    // trust the server once it has seen every move we sent
+    if (+d.ack >= this.seq) this.pos = +d.pos
+    this.paint()
+  },
+
+  step(dir) {
+    if (!this.playing) return
+    this.last = performance.now()
+    if (dir === "left" || dir === "right") this.facing = dir
+    const wall = parseInt(this.walls[this.pos], 16) & BIT[dir]
+    if (wall) return this.paint()
+    const c = this.cols
+    this.pos += dir === "up" ? -c : dir === "down" ? c : dir === "left" ? -1 : 1
+    this.seq += 1
+    this.paint()
+    this.pushEvent("step", {dir, seq: this.seq})
+  },
+
+  paint() {
+    const r = Math.floor(this.pos / this.cols), c = this.pos % this.cols
+    const t = `translate(${c + 0.5}px, ${r + 0.5}px)`
+    this.el.querySelectorAll("[data-follow]").forEach((n) => { n.style.transform = t })
+    if (this.facing) this.el.querySelectorAll(".wiz-flip").forEach((n) => n.classList.toggle("face-left", this.facing === "left"))
+  }
+}

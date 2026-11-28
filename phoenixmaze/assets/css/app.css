@@ -503,3 +503,23 @@ tr.hl td { background: color-mix(in srgb, var(--haldi) 14%, transparent); }
 .viz-play .i-play, .viz-play[data-playing="true"] .i-play { display: none; }
 .viz-play[data-playing="false"] .i-play { display: block; }
 .viz-play[data-playing="false"] .i-pause { display: none; }
+
+/* facing is a class, so the browser can flip the wizard instantly */
+.wiz-flip.face-left { transform: scaleX(-1); }
+
+/* avatar picker */
+.avatars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.avatar-opt { font: inherit; display: grid; justify-items: center; gap: 0.1rem; padding: 0.6rem 0.4rem 0.7rem; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg-hi); color: var(--ink); cursor: pointer; transition: border-color 0.2s, transform 0.2s var(--ease-pop); }
+.avatar-opt .portrait { width: 64px; height: 76px; }
+.avatar-opt strong { font-weight: 600; }
+.avatar-opt small { color: var(--ink-3); font-size: 0.78rem; text-align: center; line-height: 1.25; }
+.avatar-opt:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.avatar-opt.chosen { border-color: var(--ink); background: var(--surface); }
+.avatar-opt.chosen .portrait { background: var(--paper); border-radius: 50%; }
+.field-group { display: grid; gap: 0.4rem; max-width: 30rem; }
+.field-label { font-size: 0.85rem; font-weight: 600; }
+.dpad button { -webkit-user-select: none; user-select: none; }
+@media (max-width: 640px) {
+  .avatar-opt .portrait { width: 52px; height: 62px; }
+  .avatar-opt small { display: none; }
+}

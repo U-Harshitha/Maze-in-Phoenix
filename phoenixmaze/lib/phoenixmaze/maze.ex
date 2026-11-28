@@ -100,6 +100,19 @@ defmodule Phoenixmaze.Maze do
     end
   end
 
+  @doc "Per-cell bitmask of standing walls: 1 north, 2 east, 4 south, 8 west."
+  def wall_masks(maze) do
+    for id <- cells(maze) do
+      [{:up, 1}, {:right, 2}, {:down, 4}, {:left, 8}]
+      |> Enum.reduce(0, fn {dir, bit}, acc ->
+        if move(maze, id, dir) == id, do: acc + bit, else: acc
+      end)
+    end
+  end
+
+  @doc "The wall masks as one hex digit per cell, compact enough for an HTML attribute."
+  def wall_hex(maze), do: maze |> wall_masks() |> Enum.map_join(&Integer.to_string(&1, 16))
+
   @doc "Number of passages (edges). A perfect maze has exactly cells - 1."
   def edge_count(%__MODULE__{links: links}) do
     links |> Map.values() |> Enum.map(&MapSet.size/1) |> Enum.sum() |> div(2)

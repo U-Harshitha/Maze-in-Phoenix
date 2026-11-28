@@ -116,7 +116,7 @@ defmodule PhoenixmazeWeb.LibraryLive do
       mode: "solve",
       rows: maze.rows,
       cols: maze.cols,
-      walls: wall_masks(maze),
+      walls: Maze.wall_masks(maze),
       frames: result.frames,
       speed: 5
     })
@@ -125,16 +125,6 @@ defmodule PhoenixmazeWeb.LibraryLive do
   # Long random walks are tedious at normal speed; start those faster.
   defp default_speed(id) when id in [:aldous_broder, :wilson, :origin_shift], do: 8
   defp default_speed(_), do: 5
-
-  # Per-cell bitmask of standing walls: 1 north, 2 east, 4 south, 8 west.
-  defp wall_masks(maze) do
-    for id <- Maze.cells(maze) do
-      [{:up, 1}, {:right, 2}, {:down, 4}, {:left, 8}]
-      |> Enum.reduce(0, fn {dir, bit}, acc ->
-        if Maze.move(maze, id, dir) == id, do: acc + bit, else: acc
-      end)
-    end
-  end
 
   defp compare(maze) do
     gens =
