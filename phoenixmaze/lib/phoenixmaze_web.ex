@@ -42,8 +42,6 @@ defmodule PhoenixmazeWeb do
         formats: [:html, :json],
         layouts: [html: PhoenixmazeWeb.Layouts]
 
-      use Gettext, backend: PhoenixmazeWeb.Gettext
-
       import Plug.Conn
 
       unquote(verified_routes())
@@ -82,9 +80,6 @@ defmodule PhoenixmazeWeb do
 
   defp html_helpers do
     quote do
-      # Translation
-      use Gettext, backend: PhoenixmazeWeb.Gettext
-
       # HTML escaping functionality
       import Phoenix.HTML
       # Core UI components

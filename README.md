@@ -1,66 +1,68 @@
-# PhoenixMaze: The Ultimate Maze Competition Platform
+# 🔥 Maze of the Phoenix
 
-PhoenixMaze is a dynamic web application built using Elixir and Phoenix LiveView. It combines real-time interactivity with a seamless user experience.
+A wizarding-school maze game **and** an interactive library for learning how maze algorithms work —
+built with Elixir and Phoenix LiveView.
 
+> Fan-made and lightly inspired by the wizarding world (houses, spells, the Third Task's shifting hedges).
+> Not affiliated with any official franchise.
 
-## Features
+## What's inside
 
-### 🎮 Real-Time Maze Challenges
-Compete with others in solving dynamically generated mazes. The real-time updates powered by Phoenix LiveView ensure a smooth and engaging experience.
+### 🏆 The Maze (`/play`)
+- **Four years of difficulty** — First Year (8×8) up to Champion (22×22).
+- **Keys and the Cup** — enchanted keys hide in the maze's far dead ends; the Cup stays sealed until you have them all.
+- **Enchantments** — *Darkness* (only your wand-light shows the way) and *Shifting hedges*: the maze rewires
+  itself every couple of seconds using the **Origin Shift** algorithm, so it changes under your feet but is always solvable.
+- **Spells** — *Point Me* reveals your next few steps, *Lumos Maxima* lights the whole route (both computed with BFS).
+- **Choose the algorithm** that builds your maze, then compare your route with the optimal one when you win.
+- Arrow keys / WASD / on-screen d-pad / swipe.
 
-### 🛠 Session Management
-Utilizes `:ets` for session storage, ensuring lightning-fast and concurrent access to session data with robust fault tolerance.
+### 📜 The Library (`/library`)
+- **10 generators** — Recursive Backtracker, Prim's, Kruskal's, Aldous–Broder, Wilson's, Hunt-and-Kill,
+  Binary Tree, Sidewinder, Recursive Division, Origin Shift.
+- **5 solvers** — BFS, DFS, A*, Wall Follower, Dead-End Filling.
+- Watch each one **step by step** (play / pause / single-step / speed), with a page explaining how it works,
+  pseudocode, time & memory complexity, the texture of mazes it makes, and a fun fact.
+- **Maze anatomy** stats (dead ends, junctions, straightness, solution length) and a **Great Comparison**
+  table across all algorithms.
 
-### 🌐 Origin-Shift Algorithm
-The Origin Shift Algorithm is a heuristic method often used in optimization problems to improve convergence by shifting the origin of the solution space. This technique helps avoid numerical instabilities and biases caused by fixed coordinate systems, enabling better exploration of complex landscapes.
+### 🦉 O.W.L. in Mazecraft (`/owl`)
+An 8-question exam drawn from a pool, with explanations — graded from *Outstanding* to *Troll*.
 
+### ⚜️ The House Cup (`/house-cup`)
+Pick a name and house on the home page. Finished mazes and exam answers earn house points;
+the board and leaderboard update live for everyone (stored in ETS, reset on restart).
 
-## Tech Stack
+## How it works
 
-### Backend
-- **Elixir**: Concurrent, fault-tolerant, and designed for scalable systems.
-- **Phoenix Framework**: The backbone for web development and real-time updates.
-- **:ets**: High-performance in-memory storage for session management.
+| Piece | Where |
+| --- | --- |
+| Grid/graph model, wall rendering, maze analysis | `lib/phoenixmaze/maze.ex` |
+| Generators (each records a step-by-step replay) | `lib/phoenixmaze/maze/generators.ex` |
+| Solvers + BFS helpers | `lib/phoenixmaze/maze/solvers.ex` |
+| Origin Shift (used for the shifting maze) | `lib/phoenixmaze/maze/origin_shift.ex` |
+| Replay format | `lib/phoenixmaze/maze/trace.ex` |
+| Library text, quiz questions | `lib/phoenixmaze/spellbook.ex`, `lib/phoenixmaze/quiz.ex` |
+| House points (GenServer + ETS + PubSub) | `lib/phoenixmaze/scores.ex` |
+| Pages | `lib/phoenixmaze_web/live/*_live.ex` |
+| Canvas replayer, swipe, sounds | `assets/js/viz.js`, `assets/js/hooks.js`, `assets/js/sfx.js` |
 
-### Frontend
-- **LiveView**: Reactive updates without JavaScript complexity.
-- **HTML & CSS**: Simple yet effective design.
+Algorithms run on the server in Elixir and record every step as compact operations
+(`carve`, `wall`, `paint`); the browser replays them on a canvas. The game itself is a LiveView:
+moves, keys, spells and the shifting walls are all server state, rendered as SVG.
 
-### Dev Tools
-- **Mix**: Elixir's build tool for task automation.
-- **Plug**: Modular components for request handling and middleware.
+## Running it
 
+Requires Elixir ≥ 1.15 (Erlang/OTP 25+). No database and no Node.js needed.
 
-## Installation and Setup
+```bash
+cd phoenixmaze
+mix setup          # fetch deps + download esbuild + build assets
+mix phx.server     # → http://localhost:4000
+```
 
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/your-username/phoenixmaze.git
-   cd phoenixmaze
-   ```
+Run the tests (generators, solvers, origin shift, and a full scripted playthrough):
 
-2. **Install Dependencies**
-   ```bash
-   mix deps.get
-   ```
-
-3. **Setup the Database** (if applicable)
-   ```bash
-   mix ecto.setup
-   ```
-
-4. **Start the Server**
-   ```bash
-   mix phx.server
-   ```
-   Visit `http://localhost:4000` to view the app.
-
-
-## Roadmap
-
-- Implementing ETS functionalities
-- Add leaderboard functionality for competition tracking.
-- Improve UI/UX with a more visually appealing design.
-- Expand session storage to use distributed ETS tables for clustering.
-
-Happy Coding! 🎉
+```bash
+mix test
+```

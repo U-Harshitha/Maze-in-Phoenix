@@ -1,17 +1,33 @@
 <!DOCTYPE html>
-<html lang="en" class="[scrollbar-gutter:stable]">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title default="Phoenixmaze" suffix=" · Phoenix Framework">
+    <meta
+      name="description"
+      content="Maze of the Phoenix — a magical maze game and a library for learning how maze algorithms work."
+    />
+    <.live_title default="Maze of the Phoenix" suffix=" · Maze of the Phoenix">
       {assigns[:page_title]}
     </.live_title>
+    <link rel="icon" href={~p"/images/logo.svg"} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // apply the saved house colours before first paint
+      try { var h = localStorage.getItem("pm:house"); if (h) document.documentElement.dataset.house = h } catch (e) {}
+    </script>
     <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/app.js"}>
     </script>
   </head>
-  <body class="bg-white">
+  <body>
+    <div class="sky" aria-hidden="true"></div>
     {@inner_content}
   </body>
 </html>

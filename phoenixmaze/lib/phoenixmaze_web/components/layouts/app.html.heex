@@ -1,51 +1,35 @@
-<main class="px-4 py-20 sm:px-6 lg:px-8">
-  <div 
-  class="background-image" 
-  style="
-    position: fixed; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 100%; 
-    background-image: url('/images/bg_img.jpg'); 
-    background-size: cover; 
-    background-position: center; 
-    background-attachment: fixed; 
-    z-index: -1;">
-</div>
-  <div id="audio-control" style="position: fixed; bottom: 20px; right: 20px; cursor: pointer; z-index: 1000;">
-
-    <img id="audio-icon" src="/images/sound-on.png" alt="Audio On" width="40" />
+<header class="topbar">
+  <a href="/" class="brand">
+    <img src={~p"/images/logo.svg"} alt="" width="34" height="34" />
+    <span>Maze <em>of the</em> Phoenix</span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="/play" class={assigns[:page] == :play && "active"}>Play</a>
+    <a href="/library" class={assigns[:page] == :library && "active"}>Library</a>
+    <a href="/owl" class={assigns[:page] == :owl && "active"}>O.W.L.</a>
+    <a href="/house-cup" class={assigns[:page] == :cup && "active"}>House Cup</a>
+  </nav>
+  <div class="who">
+    <button
+      id="mute-toggle"
+      class="icon-btn"
+      type="button"
+      phx-hook="Mute"
+      title="Toggle sound"
+      aria-label="Toggle sound"
+    >
+      🔊
+    </button>
+    <a href="/#sorting" class="who-link" title="Change name or house">
+      <span class="who-name">{PhoenixmazeWeb.Identity.display_name(assigns[:wizard])}</span>
+      <.house_chip house={assigns[:house]} />
+    </a>
   </div>
- 
-  <audio id="background-audio" loop>
-    <source src="/audio/Pirates-Of-The-Caribbean.mp3" type="audio/mpeg" />
-    Your browser does not support the audio element.
-  </audio>
-  <div class="mx-auto max-w-2xl">
-    <.flash_group flash={@flash} />
-    {@inner_content}
-  </div>
-
-  <script>
-    const audioControl = document.getElementById('audio-control');
-    const audioElement = document.getElementById('background-audio');
-    const audioIcon = document.getElementById('audio-icon');
- 
-    // Play or pause the audio on click
-    audioControl.addEventListener('click', () => {
-      if (audioElement.paused) {
-        audioElement.play();
-        audioIcon.src = "/images/sound-on.png"; // Change icon when playing
-      } else {
-        audioElement.pause();
-        audioIcon.src = "/images/sound-off.png"; // Change icon when paused
-      }
-    });
- 
-    // Ensure audio plays after user interaction
-    window.addEventListener('click', () => {
-      audioElement.play();
-    });
-  </script>
+</header>
+<main class="page">
+  <.flash_group flash={@flash} />
+  {@inner_content}
 </main>
+<footer class="footer">
+  Built with Elixir &amp; Phoenix LiveView · a fan-made wizarding tribute, not affiliated with any official franchise
+</footer>

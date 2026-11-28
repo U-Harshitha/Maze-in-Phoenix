@@ -1,9 +1,37 @@
-let Hooks = {}
+import {store} from "./store"
+import {Viz} from "./viz"
 
-Hooks.VideoHook = {
+const Hooks = {Viz}
+
+Hooks.Mute = {
   mounted() {
-    this.el.addEventListener('ended', () => {
-      this.pushEvent("video_ended", {})
+    this.render()
+    this.el.addEventListener("click", () => {
+      store.set("pm:muted", store.get("pm:muted") === "1" ? null : "1")
+      this.render()
+    })
+  },
+  updated() { this.render() },
+  render() {
+    const muted = store.get("pm:muted") === "1"
+    this.el.textContent = muted ? "🔇" : "🔊"
+    this.el.setAttribute("aria-pressed", String(muted))
+  }
+}
+
+// Swipe on the maze to move (touch screens)
+Hooks.Swipe = {
+  mounted() {
+    let sx = 0, sy = 0
+    this.el.addEventListener("touchstart", (e) => {
+      const t = e.touches[0]; sx = t.clientX; sy = t.clientY
+    }, {passive: true})
+    this.el.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0]
+      const dx = t.clientX - sx, dy = t.clientY - sy
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")
+      this.pushEvent("move", {dir})
     })
   }
 }

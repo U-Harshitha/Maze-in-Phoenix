@@ -1,0 +1,140 @@
+defmodule PhoenixmazeWeb.PagesTest do
+  use PhoenixmazeWeb.ConnCase
+
+  import Phoenix.LiveViewTest
+
+  alias Phoenixmaze.{Maze, Scores}
+  alias Phoenixmaze.Maze.Solvers
+
+  test "every page renders", %{conn: conn} do
+    for {path, text} <- [
+          {"/", "Maze"},
+          {"/play", "Prepare to enter the maze"},
+          {"/library", "The Library"},
+          {"/owl", "O.W.L. in Mazecraft"},
+          {"/house-cup", "The House Cup"}
+        ] do
+      {:ok, _view, html} = live(conn, path)
+      assert html =~ text
+    end
+  end
+
+  test "the old /maze URL redirects to the game", %{conn: conn} do
+    assert redirected_to(get(conn, "/maze")) == "/play"
+  end
+
+  defp assigns(view), do: :sys.get_state(view.pid).socket.assigns
+
+  defp walk(view, path) do
+    path
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.each(fn [a, b] ->
+      dir = Maze.direction(assigns(view).maze, a, b)
+      render_keydown(view, "key", %{"key" => arrow(dir)})
+    end)
+  end
+
+  defp arrow(:up), do: "ArrowUp"
+  defp arrow(:down), do: "ArrowDown"
+  defp arrow(:left), do: "ArrowLeft"
+  defp arrow(:right), do: "ArrowRight"
+
+  test "a full game: collect keys, the Cup unlocks, the house gets points", %{conn: conn} do
+    {:ok, view, _} =
+      live(conn |> put_connect_params(%{"wizard" => "Tester", "house" => "hufflepuff"}), "/play")
+
+    before = Enum.find(Scores.house_totals(), &(&1.id == "hufflepuff")).points
+
+    view |> element("form.setup-form") |> render_change(%{"year" => "first", "algo" => "prim"})
+    view |> element("form.setup-form") |> render_submit()
+
+    a = assigns(view)
+    assert a.phase == :playing
+    assert MapSet.size(a.keys) == 1
+
+    # walk straight to the Cup first: it must stay sealed
+    walk(view, Solvers.shortest_path(a.maze, a.player, a.goal))
+    assert assigns(view).phase == :playing
+    assert render(view) =~ "sealed"
+
+    # fetch the key, then go to the Cup
+    a = assigns(view)
+    [key] = MapSet.to_list(a.keys)
+    walk(view, Solvers.shortest_path(a.maze, a.player, key))
+    assert MapSet.size(assigns(view).keys) == 0
+    a = assigns(view)
+    walk(view, Solvers.shortest_path(a.maze, a.player, a.goal))
+
+    a = assigns(view)
+    assert a.phase == :won
+    assert render(view) =~ "You seized the Cup!"
+
+    assert Enum.find(Scores.house_totals(), &(&1.id == "hufflepuff")).points ==
+             before + a.result.score
+
+    assert Enum.any?(Scores.top_runs(100), &(&1.name == "Tester"))
+  end
+
+  test "walls block movement and spells are limited", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/play")
+    view |> element("form.setup-form") |> render_submit()
+    a = assigns(view)
+
+    blocked =
+      Enum.find([:up, :left, :down, :right], &(Maze.move(a.maze, a.player, &1) == a.player))
+
+    render_keydown(view, "key", %{"key" => arrow(blocked)})
+    assert assigns(view).player == a.player
+    assert assigns(view).moves == 0
+
+    for _ <- 1..4, do: render_click(view, "cast", %{"spell" => "point_me"})
+    assert assigns(view).spells.point_me == 0
+    assert assigns(view).spells_used == 3
+    assert assigns(view).hint != []
+  end
+
+  test "shifting hedges keep the maze perfect", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/play")
+    view |> element("form.setup-form") |> render_change(%{"shifting" => "true", "year" => "owl"})
+    view |> element("form.setup-form") |> render_submit()
+    before = assigns(view).maze
+    for _ <- 1..5, do: send(view.pid, :shift)
+    after_ = assigns(view).maze
+    assert Maze.perfect?(after_)
+    assert after_.links != before.links
+    assert assigns(view).shifts == 5
+  end
+
+  test "the library generates, solves and compares", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/library?algo=wilson")
+    assert render(view) =~ "Wilson"
+    assert_push_event(view, "viz:load", %{mode: "generate", rows: 16})
+
+    view |> element("button[phx-value-id=astar]") |> render_click()
+    assert_push_event(view, "viz:load", %{mode: "solve", walls: walls})
+    assert length(walls) == 256
+    assert render(view) =~ "Solver report"
+
+    html = view |> element("button", "Run the comparison") |> render_click()
+    assert html =~ "Dead-End Filling"
+  end
+
+  test "the O.W.L. can be completed and grades you", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/owl")
+
+    for _ <- 1..8 do
+      q = Enum.at(assigns(view).questions, assigns(view).index)
+      render_click(view, "answer", %{"i" => to_string(q.answer)})
+      render_click(view, "next", %{})
+    end
+
+    assert render(view) =~ "Outstanding"
+  end
+
+  test "saving identity pushes it to the browser", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/")
+    render_click(view, "pick_house", %{"house" => "ravenclaw"})
+    view |> element("form.sorting-form") |> render_submit(%{"wizard" => "  Luna  "})
+    assert_push_event(view, "identity", %{wizard: "Luna", house: "ravenclaw"})
+  end
+end

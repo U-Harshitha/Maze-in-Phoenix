@@ -32,7 +32,7 @@ defmodule PhoenixmazeWeb.ConnCase do
   end
 
   setup tags do
-    Phoenixmaze.DataCase.setup_sandbox(tags)
+    _ = tags
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 end
