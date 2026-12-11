@@ -68,26 +68,34 @@ defmodule PhoenixmazeWeb.PlayLive do
      )}
   end
 
+  defp apply_settings(socket, %{"year" => _} = params) do
+    assign(socket,
+      year:
+        if(Enum.any?(@years, &(&1.id == params["year"])),
+          do: params["year"],
+          else: socket.assigns.year
+        ),
+      algo: valid_algo(params["algo"]) || socket.assigns.algo,
+      dark: params["dark"] == "true",
+      shifting: params["shifting"] == "true"
+    )
+  end
+
+  # a submit without form fields (e.g. a hand-crafted event) keeps the settings
+  defp apply_settings(socket, _params), do: socket
+
   defp valid_algo(nil), do: nil
   defp valid_algo(id), do: (g = Spellbook.lookup(:generator, id)) && g.id
 
   # ── Setup ──────────────────────────────────────────────────────────────────
 
-  def handle_event("settings", params, socket) do
-    {:noreply,
-     assign(socket,
-       year:
-         if(Enum.any?(@years, &(&1.id == params["year"])),
-           do: params["year"],
-           else: socket.assigns.year
-         ),
-       algo: valid_algo(params["algo"]) || socket.assigns.algo,
-       dark: params["dark"] == "true",
-       shifting: params["shifting"] == "true"
-     )}
-  end
+  def handle_event("settings", params, socket), do: {:noreply, apply_settings(socket, params)}
 
-  def handle_event("start", _params, socket), do: {:noreply, start_game(socket)}
+  # Start from the form as submitted, not only from earlier change events:
+  # on a slow connection the last tick of a checkbox can still be on its way.
+  def handle_event("start", params, socket),
+    do: {:noreply, socket |> apply_settings(params) |> start_game()}
+
   def handle_event("again", _params, socket), do: {:noreply, start_game(socket)}
 
   def handle_event("setup", _params, socket),

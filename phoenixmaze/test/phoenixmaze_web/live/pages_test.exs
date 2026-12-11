@@ -245,4 +245,22 @@ defmodule PhoenixmazeWeb.PagesTest do
     conn = get(conn, "/maze/no-such-room")
     assert html_response(conn, 404) =~ "Back to the maze"
   end
+
+  test "starting uses the submitted form even if a change event never arrived", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/maze/play")
+
+    # no phx-change first: submit straight away with the enchantments ticked
+    render_submit(view, "start", %{
+      "year" => "newt",
+      "algo" => "wilson",
+      "dark" => "true",
+      "shifting" => "true"
+    })
+
+    a = assigns(view)
+    assert a.phase == :playing
+    assert {a.rows, a.cols} == {16, 16}
+    assert a.dark and a.shifting and a.algo == :wilson
+    assert %Phoenixmaze.Maze.OriginShift{} = a.shift
+  end
 end
