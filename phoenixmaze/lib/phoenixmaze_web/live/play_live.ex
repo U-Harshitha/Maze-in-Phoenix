@@ -146,6 +146,9 @@ defmodule PhoenixmazeWeb.PlayLive do
 
   def handle_event("cast", _params, socket), do: {:noreply, socket}
 
+  # Anything else (stale or hand-crafted events) is ignored rather than crashing.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
   # ── Timers ─────────────────────────────────────────────────────────────────
 
   def handle_info(:tick, %{assigns: %{phase: :playing}} = socket) do
@@ -715,7 +718,9 @@ defmodule PhoenixmazeWeb.PlayLive do
         </div>
 
         <div class="actions">
-          <button class="btn btn-primary" phx-click="again">Another maze</button>
+          <button class="btn btn-primary" phx-click="again" phx-mounted={JS.focus()}>
+            Another maze
+          </button>
           <button class="btn btn-ghost" phx-click="setup">Change settings</button>
           <a class="btn btn-ghost" href={~p"/maze/house-cup"}>House Cup</a>
         </div>

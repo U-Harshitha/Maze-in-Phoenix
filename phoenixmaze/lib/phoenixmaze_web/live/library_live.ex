@@ -63,8 +63,12 @@ defmodule PhoenixmazeWeb.LibraryLive do
     do: {:noreply, socket |> assign(focus: :solver) |> solve()}
 
   def handle_event("size", %{"size" => size}, socket) do
-    size = String.to_integer(size)
-    size = if size in @sizes, do: size, else: 16
+    size =
+      case Integer.parse(to_string(size)) do
+        {n, ""} when n in @sizes -> n
+        _ -> 16
+      end
+
     {:noreply, socket |> assign(size: size, compare: nil) |> generate()}
   end
 
@@ -74,6 +78,9 @@ defmodule PhoenixmazeWeb.LibraryLive do
   def handle_event("focus", %{"to" => to}, socket) when to in ~w(generator solver) do
     {:noreply, assign(socket, focus: String.to_existing_atom(to))}
   end
+
+  # Anything else (stale or hand-crafted events) is ignored rather than crashing.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   # Generate a maze and send its construction replay to the browser.
   # With `and_solve`, immediately follow it with the current solver.

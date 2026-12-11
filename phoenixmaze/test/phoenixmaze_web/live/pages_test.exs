@@ -186,4 +186,63 @@ defmodule PhoenixmazeWeb.PagesTest do
     view |> element("form.sorting-form") |> render_submit(%{"wizard" => "  Luna  "})
     assert_push_event(view, "identity", %{wizard: "Luna", house: "ravenclaw"})
   end
+
+  test "the O.W.L. awards house points exactly once and can't be skipped", %{conn: conn} do
+    {:ok, view, _} =
+      live(conn |> put_connect_params(%{"house" => "slytherin"}), "/maze/owl")
+
+    points = fn -> Enum.find(Scores.house_totals(), &(&1.id == "slytherin")).points end
+    before = points.()
+
+    # "next" without answering does nothing
+    render_click(view, "next", %{})
+    assert assigns(view).index == 0
+
+    for _ <- 1..8 do
+      q = Enum.at(assigns(view).questions, assigns(view).index)
+      render_click(view, "answer", %{"i" => to_string(q.answer)})
+      render_click(view, "next", %{})
+    end
+
+    assert points.() == before + 8 * 15
+    # replaying "next" after the exam must not award again
+    for _ <- 1..5, do: render_click(view, "next", %{})
+    assert points.() == before + 8 * 15
+  end
+
+  test "malformed or unknown events are ignored instead of crashing", %{conn: conn} do
+    {:ok, quiz, _} = live(conn, "/maze/owl")
+    render_click(quiz, "answer", %{"i" => "not-a-number"})
+    render_click(quiz, "answer", %{"i" => "99"})
+    render_click(quiz, "made-up-event", %{})
+    assert assigns(quiz).chosen == nil
+    assert Process.alive?(quiz.pid)
+
+    {:ok, lib, _} = live(conn, "/maze/library")
+    render_change(lib, "size", %{"size" => "abc"})
+    render_change(lib, "size", %{"size" => "100000"})
+    assert assigns(lib).size == 16
+
+    {:ok, play, _} = live(conn, "/maze/play")
+    play |> element("form.setup-form") |> render_submit()
+    render_hook(play, "step", %{"dir" => "sideways", "seq" => 1})
+    render_hook(play, "step", %{"dir" => "up", "seq" => "x"})
+    render_click(play, "cast", %{"spell" => "avada"})
+    assert Process.alive?(play.pid)
+    assert assigns(play).moves == 0
+  end
+
+  test "pages send a content security policy that allows the inline script", %{conn: conn} do
+    conn = get(conn, "/maze")
+    [csp] = get_resp_header(conn, "content-security-policy")
+    assert csp =~ "default-src 'self'"
+    assert csp =~ PhoenixmazeWeb.Layouts.house_script_hash()
+    # byte-for-byte, or the browser would block it
+    assert html_response(conn, 200) =~ "<script>#{PhoenixmazeWeb.Layouts.house_script()}</script>"
+  end
+
+  test "unknown pages get the friendly 404", %{conn: conn} do
+    conn = get(conn, "/maze/no-such-room")
+    assert html_response(conn, 404) =~ "Back to the maze"
+  end
 end

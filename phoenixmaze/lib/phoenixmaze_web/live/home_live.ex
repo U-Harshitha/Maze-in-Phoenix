@@ -6,11 +6,8 @@ defmodule PhoenixmazeWeb.HomeLive do
   alias PhoenixmazeWeb.Identity
 
   @demo_size 9
-  @demo_step 450
 
   def mount(_params, _session, socket) do
-    if connected?(socket), do: :timer.send_interval(@demo_step, :demo_step)
-
     {:ok,
      socket
      |> assign(
@@ -25,27 +22,12 @@ defmodule PhoenixmazeWeb.HomeLive do
   end
 
   # The map on the home page: a wizard who walks themselves to the Cup.
+  # The walk is animated in the browser (Demo hook), so an idle home page
+  # costs the server nothing.
   defp new_demo(socket) do
     maze = Generators.maze(:backtracker, @demo_size, @demo_size)
     route = Solvers.shortest_path(maze, Maze.start(maze), Maze.goal(maze))
-
-    assign(socket,
-      demo: maze,
-      demo_walls: Maze.wall_path(maze),
-      route: route,
-      walked: [hd(route)]
-    )
-  end
-
-  def handle_info(:demo_step, socket) do
-    %{route: route, walked: walked} = socket.assigns
-
-    if length(walked) >= length(route) + 3 do
-      {:noreply, new_demo(socket)}
-    else
-      next = Enum.at(route, length(walked)) || hd(walked)
-      {:noreply, assign(socket, walked: [next | walked])}
-    end
+    assign(socket, demo: maze, demo_walls: Maze.wall_path(maze), route: route)
   end
 
   def handle_event("draft", params, socket) do
@@ -82,11 +64,8 @@ defmodule PhoenixmazeWeb.HomeLive do
      |> push_event("identity", %{wizard: name, house: house})}
   end
 
-  defp facing(maze, [a, b | _]) do
-    if Maze.direction(maze, b, a) == :left, do: :left, else: :right
-  end
-
-  defp facing(_maze, _), do: :right
+  # Anything else (stale or hand-crafted events) is ignored rather than crashing.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   def render(assigns) do
     ~H"""
@@ -107,18 +86,21 @@ defmodule PhoenixmazeWeb.HomeLive do
 
       <figure class="map-card" style="margin: 0">
         <svg
+          id="demo-map"
           class="board"
           viewBox={"-0.15 -0.15 #{@demo.cols + 0.3} #{@demo.rows + 0.3}"}
+          phx-hook="Demo"
+          phx-update="ignore"
+          data-route={Enum.join(@route, ",")}
+          data-cols={@demo.cols}
           aria-hidden="true"
         >
           <rect width={@demo.cols} height={@demo.rows} class="floor" />
-          <.prints prints={footprints(@demo, @walked, 16)} />
+          <g class="prints trail"></g>
           <path d={@demo_walls} class="walls" />
-          <g style={place(@demo, Maze.goal(@demo))}>
-            <.cup open={hd(@walked) == Maze.goal(@demo)} />
-          </g>
-          <g class="mover" style={place(@demo, hd(@walked))}>
-            <.wizard facing={facing(@demo, @walked)} avatar={@avatar} />
+          <g style={place(@demo, Maze.goal(@demo))}><.cup /></g>
+          <g class="mover" style={place(@demo, Maze.start(@demo))} data-follow>
+            <.wizard avatar={@avatar} />
           </g>
         </svg>
         <figcaption class="map-caption">

@@ -27,20 +27,20 @@ defmodule PhoenixmazeWeb.QuizLive do
     )
   end
 
-  def handle_event("answer", %{"i" => i}, %{assigns: %{chosen: nil, finished: false}} = socket) do
-    i = String.to_integer(i)
+  def handle_event("answer", %{"i" => raw}, %{assigns: %{chosen: nil, finished: false}} = socket) do
     q = Enum.at(socket.assigns.questions, socket.assigns.index)
-    correct = i == q.answer
 
-    {:noreply,
-     socket
-     |> assign(chosen: i, score: socket.assigns.score + if(correct, do: 1, else: 0))
-     |> push_event("sfx", %{name: if(correct, do: "key", else: "locked")})}
+    case Integer.parse(to_string(raw)) do
+      {i, ""} when i >= 0 and i < length(q.options) -> {:noreply, answer(socket, q, i)}
+      _ -> {:noreply, socket}
+    end
   end
 
   def handle_event("answer", _params, socket), do: {:noreply, socket}
 
-  def handle_event("next", _params, socket) do
+  # Only move on from an answered question, and award points exactly once.
+  def handle_event("next", _params, %{assigns: %{chosen: chosen, finished: false}} = socket)
+      when not is_nil(chosen) do
     %{index: index, questions: qs} = socket.assigns
 
     if index + 1 >= length(qs) do
@@ -54,7 +54,20 @@ defmodule PhoenixmazeWeb.QuizLive do
     end
   end
 
+  def handle_event("next", _params, socket), do: {:noreply, socket}
+
   def handle_event("retake", _params, socket), do: {:noreply, new_exam(socket)}
+
+  # Anything else (stale or hand-crafted events) is ignored rather than crashing.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp answer(socket, q, i) do
+    correct = i == q.answer
+
+    socket
+    |> assign(chosen: i, score: socket.assigns.score + if(correct, do: 1, else: 0))
+    |> push_event("sfx", %{name: if(correct, do: "key", else: "locked")})
+  end
 
   def render(assigns) do
     ~H"""

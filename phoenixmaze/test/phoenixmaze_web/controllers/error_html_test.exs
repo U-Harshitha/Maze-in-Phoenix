@@ -1,15 +1,18 @@
 defmodule PhoenixmazeWeb.ErrorHTMLTest do
   use PhoenixmazeWeb.ConnCase, async: true
 
-  # Bring render_to_string/4 for testing custom views
   import Phoenix.Template
 
-  test "renders 404.html" do
-    assert render_to_string(PhoenixmazeWeb.ErrorHTML, "404", "html", []) == "Not Found"
+  test "renders a friendly 404 page" do
+    html = render_to_string(PhoenixmazeWeb.ErrorHTML, "404", "html", [])
+    assert html =~ "Not Found"
+    assert html =~ "This corridor doesn&#39;t exist" or html =~ "This corridor doesn't exist"
+    assert html =~ ~s(href="/maze")
   end
 
-  test "renders 500.html" do
-    assert render_to_string(PhoenixmazeWeb.ErrorHTML, "500", "html", []) ==
-             "Internal Server Error"
+  test "renders a 500 page" do
+    html = render_to_string(PhoenixmazeWeb.ErrorHTML, "500", "html", [])
+    assert html =~ "Internal Server Error"
+    assert html =~ "Something went wrong"
   end
 end

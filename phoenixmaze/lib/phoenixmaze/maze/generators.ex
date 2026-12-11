@@ -260,9 +260,9 @@ defmodule Phoenixmaze.Maze.Generators do
     m = Maze.new(rows, cols)
 
     {m, t} =
-      Enum.reduce(0..(rows - 1), {m, new()}, fn r, acc ->
+      Enum.reduce(0..(rows - 1), {m, new()}, fn r, {m, t} ->
         {m, t, _run} =
-          Enum.reduce(0..(cols - 1), Tuple.append(acc, []), fn c, {m, t, run} ->
+          Enum.reduce(0..(cols - 1), {m, t, []}, fn c, {m, t, run} ->
             id = Maze.id(m, r, c)
             run = [id | run]
             close? = c == cols - 1 or (r > 0 and :rand.uniform(2) == 1)

@@ -1,8 +1,9 @@
 # Render's free plan sleeps a service after 15 idle minutes; the first
-# visit then takes ~30-60 s. This pings the health check so the maze
-# opens quickly from the portfolio. Set the repository variable MAZE_URL
-# (Settings → Secrets and variables → Actions → Variables), e.g.
-# https://maze-in-phoenix.onrender.com — until then it's a no-op.
+# visit then takes ~30-60 s, long enough for the portfolio's proxy to give
+# up. This pings the health check every 10 minutes so the maze is awake.
+# Pings https://maze-in-phoenix.onrender.com unless the repository variable
+# MAZE_URL (Settings → Secrets and variables → Actions → Variables) says
+# otherwise.
 name: Keep warm
 
 on:
@@ -13,6 +14,5 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    if: ${{ vars.MAZE_URL != '' }}
     steps:
-      - run: curl -fsS --retry 3 --max-time 60 "${{ vars.MAZE_URL }}/maze/health"
+      - run: curl -fsS --retry 3 --max-time 60 "${{ vars.MAZE_URL || 'https://maze-in-phoenix.onrender.com' }}/maze/health"

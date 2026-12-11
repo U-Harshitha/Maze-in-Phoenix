@@ -11,4 +11,16 @@ defmodule PhoenixmazeWeb.Layouts do
   use PhoenixmazeWeb, :html
 
   embed_templates "layouts/*"
+
+  # Inline so the saved house colours apply before first paint. The Content
+  # Security Policy allows exactly this script by its hash (see Router).
+  @house_script ~s|try{var h=localStorage.getItem("pm:house");if(h)document.documentElement.dataset.house=h}catch(e){}|
+  @house_script_hash "sha256-" <> Base.encode64(:crypto.hash(:sha256, @house_script))
+
+  def house_script, do: @house_script
+
+  # Rendered as one string so no formatter can add whitespace inside the
+  # tag: the CSP hash covers the script's exact text.
+  def house_script_tag, do: "<script>" <> @house_script <> "</script>"
+  def house_script_hash, do: @house_script_hash
 end

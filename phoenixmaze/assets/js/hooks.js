@@ -1,8 +1,9 @@
 import {store} from "./store"
 import {Viz} from "./viz"
 import {Pilot} from "./pilot"
+import {Demo} from "./demo"
 
-const Hooks = {Viz, Pilot}
+const Hooks = {Viz, Pilot, Demo}
 
 Hooks.Mute = {
   mounted() {
