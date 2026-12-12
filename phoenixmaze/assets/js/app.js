@@ -1,5 +1,5 @@
 import "phoenix_html"
-import {Socket} from "phoenix"
+import {Socket, LongPoll} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import Hooks from "./hooks"
 import {store} from "./store"
@@ -8,10 +8,14 @@ import "../css/app.css"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
+// Vercel rewrites can't proxy WebSockets. Served through the portfolio, a
+// WebSocket attempt is refused (a console error and a 1.5 s wait before
+// falling back), so there we go straight to long-polling. On the Render
+// host itself, or locally, we use a WebSocket and keep the fallback.
+const direct = /(^|\.)onrender\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)
+
 const liveSocket = new LiveSocket("/maze/live", Socket, {
-  // Vercel rewrites can't proxy WebSockets, so through the portfolio
-  // domain the socket falls back to HTTP long-polling after this delay.
-  longPollFallbackMs: 1500,
+  ...(direct ? {longPollFallbackMs: 1500} : {transport: LongPoll}),
   hooks: Hooks,
   // Identity lives in localStorage and is sent with every connection
   params: () => ({

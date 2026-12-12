@@ -559,3 +559,33 @@ tr.hl td { background: color-mix(in srgb, var(--haldi) 14%, transparent); }
   .nav { gap: 0.35rem; padding: 0.1rem 0.15rem 0.3rem; }
   .nav a { padding: 0.36rem 0.5rem; font-size: 0.86rem; }
 }
+
+/* ── Tablets and small laptops (641–1000px) ─────────────────────────────
+   The full header needs ~980px: below that the nav takes its own row
+   instead of pushing the page sideways. */
+@media (max-width: 1000px) {
+  .topbar { flex-wrap: wrap; row-gap: 0.45rem; }
+  .who { margin-left: auto; }
+  .nav { order: 3; width: 100%; margin: 0; }
+  .nav a { flex: 1; text-align: center; }
+}
+
+/* single-column game: compact HUD, and a board sized so that it (and the
+   d-pad on touch screens) fits the screen height */
+@media (max-width: 860px) {
+  .arena { gap: 0.6rem; }
+  .arena .side { gap: 0.45rem; }
+  .arena .side > .card { padding: 0.5rem 0.8rem; }
+  .stats { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+  .stat { grid-template-columns: auto auto; align-items: baseline; gap: 0.4rem; }
+  .stat .v { font-size: 1.15rem; }
+  .spells { grid-template-columns: 1fr 1fr; }
+  .spell small { display: none; }
+  .spell { padding: 0.5rem 0.75rem; }
+  .side .leave, .mods { display: none; }
+  .board-wrap { width: min(100%, calc(100vh - 21rem), calc(100svh - 21rem)); min-width: min(100%, 300px); }
+}
+@media (max-width: 640px) {
+  /* phones: the bar scrolls away, so the board can use the full width */
+  .board-wrap { width: 100%; }
+}

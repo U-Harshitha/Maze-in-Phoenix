@@ -154,7 +154,9 @@ async function playToWin(p) {
     await d.screenshot({path: `${OUT}/02-victory.png`})
     const score = await d.textContent(".victory .score")
     check(/\d+/.test(score), `shows a score (${score.trim().split(/\s/)[0]})`)
-    check((await d.evaluate(() => document.activeElement && document.activeElement.textContent.trim())) === "Another maze", "focus moves into the victory dialog")
+    const focused = await d.waitForFunction(() => (document.activeElement?.textContent || "").trim() === "Another maze", null, {timeout: 4000}).then(() => true, () => false)
+    const where = await d.evaluate(() => { const e = document.activeElement; return e ? `<${e.tagName.toLowerCase()} class="${e.className}">` : "none" })
+    check(focused, focused ? "focus moves into the victory dialog" : `focus moves into the victory dialog (focus is on ${where})`)
     await d.click("button:has-text('Another maze')")
     await d.waitForFunction(() => !document.querySelector(".victory"))
     check(!!(await d.$("#board")), "Another maze starts a new game")
@@ -249,6 +251,18 @@ async function playToWin(p) {
   const fit = await m.evaluate(() => ({top: document.querySelector(".board-wrap").getBoundingClientRect().top, bottom: document.querySelector(".dpad").getBoundingClientRect().bottom, vh: innerHeight}))
   check(fit.top >= 0 && fit.bottom <= fit.vh, "map and d-pad fit on one screen")
   await m.screenshot({path: `${OUT}/05-phone-play.png`})
+
+  // ── Every common width: no sideways scroll, board on screen ──
+  section("Widths (tablet, small laptop, desktop)")
+  for (const [w, h] of [[700, 1000], [768, 1024], [820, 1180], [900, 700], [1024, 768], [1280, 800], [1440, 900]]) {
+    const t = await newPage(browser, {viewport: {width: w, height: h}})
+    await t.goto(BASE + "/maze/play"); await connected(t)
+    const setupW = await t.evaluate(() => document.documentElement.scrollWidth)
+    await t.click("button:has-text('Enter the maze')"); await t.waitForSelector("#board")
+    const r = await t.evaluate(() => { const b = document.querySelector(".board-wrap").getBoundingClientRect(); return {w: document.documentElement.scrollWidth, top: b.top, bottom: b.bottom} })
+    check(setupW <= w && r.w <= w && r.top >= 0 && r.bottom <= h, `${w}×${h}: no sideways scroll, board fully on screen`)
+    await t.context().close()
+  }
 
   section("Console")
   check(errors.length === 0, errors.length ? "browser errors:\n    " + errors.join("\n    ") : "no browser errors or CSP violations")
