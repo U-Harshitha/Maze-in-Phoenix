@@ -101,13 +101,12 @@ Replace the host with your Render URL:
 Link to it with a normal link (`<a href="/maze">`), not client-side routing.
 
 > Vercel rewrites don't proxy WebSockets, so through the portfolio domain LiveView falls back to
-> HTTP long-polling after 1.5 s. The CI browser test blocks WebSockets to check exactly that path.
+> HTTP long-polling (the client goes straight to it when served through the portfolio). The CI browser test blocks WebSockets to check exactly that path.
 
-### 3. Optional: keep it warm
+### 3. Waking up
 
-Free Render services sleep after 15 idle minutes. Set the repository variable `MAZE_URL` to your Render
-URL (GitHub → Settings → Secrets and variables → Actions → Variables) and the `Keep warm` workflow
-pings it every 10 minutes.
+Free Render services sleep after 15 idle minutes. Opening the portfolio wakes them, so no separate
+keep-awake job is needed; the first visit after a quiet spell can take a little longer.
 
 ### Environment variables
 
