@@ -150,8 +150,8 @@ p { margin: 0 0 1em; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; font: 600 0.95rem/1 var(--font-sans); padding: 0.72rem 1.15rem; border-radius: 999px; border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: transform 0.15s var(--ease-out), box-shadow 0.2s, background 0.2s; white-space: nowrap; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--ink); color: #fff; box-shadow: var(--elev-1); }
-.btn-primary:hover { color: #fff; box-shadow: var(--elev-2); }
+.btn-primary { background: #7b2d3b; border-color: #7b2d3b; color: #f6eee4; box-shadow: var(--elev-1); }
+.btn-primary:hover { color: #f6eee4; box-shadow: var(--elev-2); }
 .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-2); }
 .btn-ghost:hover { border-color: var(--ink); }
 .btn-lg { font-size: 1rem; padding: 0.9rem 1.4rem; }
