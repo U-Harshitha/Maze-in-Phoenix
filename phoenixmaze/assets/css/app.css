@@ -5,16 +5,16 @@
    ───────────────────────────────────────────────────────────────────── */
 
 :root {
-  --bg: #efeeeb;
-  --bg-hi: #fbfaf8;
-  --bg-lo: #e2e0dc;
-  --surface: #ffffff;
-  --ink: #111114;
-  --ink-2: #5d5d66;
-  --ink-3: #8b8a93;
-  --line: rgb(17 17 20 / 0.1);
-  --line-2: rgb(17 17 20 / 0.18);
-  --haldi: #f2b705;
+  --bg: #f6eee4;
+  --bg-hi: #fcf8f2;
+  --bg-lo: #eadccb;
+  --surface: #fffbf6;
+  --ink: #1e2a47;
+  --ink-2: #5b6275;
+  --ink-3: #8a8c99;
+  --line: rgb(30 42 71 / 0.1);
+  --line-2: rgb(30 42 71 / 0.18);
+  --haldi: #d9a23b;
   --haldi-ink: #9a7300;
   --tomato: #e5432f;
   --leaf: #2e7d32;
@@ -26,15 +26,15 @@
   --map-ink: #4a3320;
   --map-ink-2: #8a6a48;
 
-  --elev-1: 0 1px 2px rgb(17 17 20 / 0.06), 0 2px 8px rgb(17 17 20 / 0.05);
-  --elev-2: 0 2px 4px rgb(17 17 20 / 0.06), 0 12px 32px rgb(17 17 20 / 0.1);
-  --elev-3: 0 4px 8px rgb(17 17 20 / 0.08), 0 24px 64px rgb(17 17 20 / 0.16);
+  --elev-1: 0 1px 2px rgb(30 42 71 / 0.06), 0 2px 8px rgb(30 42 71 / 0.05);
+  --elev-2: 0 2px 4px rgb(30 42 71 / 0.06), 0 12px 32px rgb(30 42 71 / 0.1);
+  --elev-3: 0 4px 8px rgb(30 42 71 / 0.08), 0 24px 64px rgb(30 42 71 / 0.16);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
   --radius: 14px;
 
-  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque", "Arial Narrow", sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-hand: "Kalam", "Comic Sans MS", cursive;
 
@@ -115,7 +115,7 @@ p { margin: 0 0 1em; }
 .brand img { width: 26px; height: 26px; }
 .nav { display: flex; gap: 0.15rem; margin-left: auto; }
 .nav a { font-size: 0.92rem; text-decoration: none; color: var(--ink-2); padding: 0.4rem 0.75rem; border-radius: 999px; white-space: nowrap; }
-.nav a:hover { color: var(--ink); background: rgb(17 17 20 / 0.05); }
+.nav a:hover { color: var(--ink); background: rgb(30 42 71 / 0.05); }
 .nav a.active { color: var(--ink); background: var(--surface); box-shadow: var(--elev-1); }
 .who { display: flex; align-items: center; gap: 0.4rem; }
 .who-link { display: flex; align-items: center; gap: 0.45rem; text-decoration: none; color: var(--ink); }
@@ -150,8 +150,8 @@ p { margin: 0 0 1em; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; font: 600 0.95rem/1 var(--font-sans); padding: 0.72rem 1.15rem; border-radius: 999px; border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: transform 0.15s var(--ease-out), box-shadow 0.2s, background 0.2s; white-space: nowrap; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--ink); color: #fff; box-shadow: var(--elev-1); }
-.btn-primary:hover { color: #fff; box-shadow: var(--elev-2); }
+.btn-primary { background: #7b2d3b; border-color: #7b2d3b; color: #f6eee4; box-shadow: var(--elev-1); }
+.btn-primary:hover { color: #f6eee4; box-shadow: var(--elev-2); }
 .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-2); }
 .btn-ghost:hover { border-color: var(--ink); }
 .btn-lg { font-size: 1rem; padding: 0.9rem 1.4rem; }
@@ -179,7 +179,7 @@ p { margin: 0 0 1em; }
 
 .ways { list-style: none; padding: 0; margin: 0 0 clamp(2rem, 6vw, 3.5rem); border-top: 1px solid var(--line); }
 .ways a { display: grid; grid-template-columns: 3rem minmax(0, 14rem) minmax(0, 1fr) auto; gap: 1rem; align-items: baseline; padding: 1.05rem 0.25rem; border-bottom: 1px solid var(--line); text-decoration: none; transition: background 0.2s; }
-.ways a:hover { background: rgb(17 17 20 / 0.03); }
+.ways a:hover { background: rgb(30 42 71 / 0.03); }
 .ways .num { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-3); }
 .ways strong { font-family: var(--font-display); font-size: 1.2rem; }
 .ways span.desc { color: var(--ink-2); }
@@ -322,7 +322,7 @@ kbd { font-family: var(--font-mono); font-size: 0.78rem; padding: 0.05rem 0.35re
 .shelf-item { font: inherit; text-align: left; display: grid; padding: 0.45rem 0.6rem; border-radius: 9px; background: transparent; color: var(--ink); border: 1px solid transparent; cursor: pointer; }
 .shelf-item strong { font-size: 0.93rem; font-weight: 600; }
 .shelf-item small { color: var(--ink-3); font-size: 0.8rem; }
-.shelf-item:hover { background: rgb(17 17 20 / 0.04); }
+.shelf-item:hover { background: rgb(30 42 71 / 0.04); }
 .shelf-item.chosen { background: var(--ink); color: #fff; }
 .shelf-item.chosen small { color: rgb(255 255 255 / 0.65); }
 
